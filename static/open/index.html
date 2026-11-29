@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Open in Setnik — Never miss a set.</title>
+  <meta name="description" content="Open this concert in the Setnik Android app or get Setnik on Google Play.">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#F3EAD3">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #F3EAD3;
+      --surface: #FBF8F0;
+      --line: #D8CCAB;
+      --text: #141414;
+      --muted: #3A3A3A;
+      --faint: #6E6755;
+      --accent: #E4574E;
+      --accent-hover: #CC433B;
+      --accent-text: #FFFFFF;
+      --font-display: 'Anton', Impact, 'Arial Narrow', sans-serif;
+      --font-body: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 15px;
+      line-height: 1.5;
+      -webkit-text-size-adjust: 100%;
+    }
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 18px;
+    }
+    .card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 28px 24px;
+      text-align: center;
+    }
+    .wordmark {
+      height: 26px;
+      width: auto;
+      display: inline-block;
+      margin-bottom: 14px;
+    }
+    h1 {
+      font-family: var(--font-display);
+      font-weight: 400;
+      font-size: clamp(1.65rem, 5vw, 2.05rem);
+      line-height: 1.08;
+      letter-spacing: 0.015em;
+      margin: 0 0 10px;
+      color: var(--text);
+    }
+    .lead {
+      margin: 0 0 22px;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 9px;
+      font-family: var(--font-body);
+      font-size: 0.95rem;
+      font-weight: 700;
+      text-decoration: none;
+      transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+    }
+    .btn:focus-visible, .web-link:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-text);
+      border: 1px solid var(--accent);
+    }
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+    .btn-secondary {
+      background: var(--text);
+      color: var(--bg);
+      border: 1px solid var(--text);
+    }
+    .btn-secondary:hover {
+      background: #2A2A2A;
+      border-color: #2A2A2A;
+    }
+    .web-link {
+      display: inline-block;
+      margin-top: 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .web-link:hover {
+      color: var(--accent);
+    }
+    .status {
+      margin: 16px 0 0;
+      font-size: 0.82rem;
+      color: var(--faint);
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <img class="wordmark" src="/assets/wordmark.png" alt="SETNIK." width="120" height="26">
+    <h1>Opening in Setnik</h1>
+    <p class="lead">Swipe local concerts, hear 30-second band previews, and never miss a set.</p>
+    <div class="actions">
+      <a class="btn btn-primary" id="open-app-btn" href="setnik://open">Open in Setnik</a>
+      <a class="btn btn-secondary" id="play-store-btn" href="https://play.google.com/store/apps/details?id=com.setnik.app" rel="noopener">Get Setnik on Google Play</a>
+    </div>
+    <a class="web-link" id="browse-web-link" href="/">Browse live shows on web</a>
+    <p class="status" id="open-status" aria-live="polite">Tap above if the app does not open automatically.</p>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var PLAY_URL = 'https://play.google.com/store/apps/details?id=com.setnik.app';
+      var params = typeof URLSearchParams !== 'undefined'
+        ? new URLSearchParams(window.location.search || '')
+        : null;
+
+      var rawShow = params ? (params.get('show') || params.get('id') || '') : '';
+      var rawMetro = params ? (params.get('m') || '') : '';
+
+      var cleanShow = String(rawShow).replace(/[^A-Za-z0-9_.:-]/g, '').slice(0, 128);
+      var cleanMetro = String(rawMetro).replace(/[^A-Za-z0-9_-]/g, '').toLowerCase().slice(0, 24);
+
+      var out = typeof URLSearchParams !== 'undefined' ? new URLSearchParams() : null;
+      if (out) {
+        if (cleanShow) out.set('show', cleanShow);
+        if (cleanMetro) out.set('m', cleanMetro);
+      }
+      var qs = out && out.toString() ? '?' + out.toString() : '';
+
+      var appUrl = 'setnik://open' + qs;
+      var intentUrl =
+        'intent://open' + qs +
+        '#Intent;scheme=setnik;package=com.setnik.app;S.browser_fallback_url=' +
+        encodeURIComponent(PLAY_URL) + ';end';
+
+      var isAndroid = /android/i.test(navigator.userAgent || '');
+
+      var openBtn = document.getElementById('open-app-btn');
+      var playBtn = document.getElementById('play-store-btn');
+      var statusEl = document.getElementById('open-status');
+
+      if (openBtn) openBtn.href = isAndroid ? intentUrl : appUrl;
+      if (playBtn) playBtn.href = PLAY_URL;
+
+      if (isAndroid) {
+        if (statusEl) statusEl.textContent = 'Redirecting to Setnik on Android…';
+        try {
+          window.location.replace(intentUrl);
+        } catch (_) {
+          window.location.href = intentUrl;
+        }
+      }
+    })();
+  </script>
+</body>
+</html>

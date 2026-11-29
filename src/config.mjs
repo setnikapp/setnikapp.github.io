@@ -40,8 +40,8 @@ export const PRIORITY_METROS = ['nyc', 'la', 'chi'];
  */
 export const DEFAULT_METROS = ['nyc', 'la', 'chi', 'sf', 'tor', 'mtl', 'van', 'bos', 'dc', 'phl'];
 
-/** Default lookahead window in days for upcoming shows. */
-export const DEFAULT_WINDOW_DAYS = 30;
+/** Default lookahead window in days (60 days) for upcoming shows. */
+export const DEFAULT_WINDOW_DAYS = 60;
 
 /** Canadian province / territory codes for Schema.org addressCountry + priceCurrency. */
 export const CANADIAN_PROVINCES = new Set([

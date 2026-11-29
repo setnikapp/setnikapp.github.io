@@ -7,7 +7,7 @@ import vm from 'node:vm';
 
 import { buildPlayerJs } from '../src/assets.mjs';
 import { buildSite } from '../src/build.mjs';
-import { GOOGLE_PLAY_PACKAGE_ID, PRIMARY_CTA_LABEL } from '../src/config.mjs';
+import { DEFAULT_WINDOW_DAYS, GOOGLE_PLAY_PACKAGE_ID, PRIMARY_CTA_LABEL } from '../src/config.mjs';
 import { playStoreUrl } from '../src/html.mjs';
 
 function walkHtmlFiles(dir, base = dir) {
@@ -159,6 +159,7 @@ describe('setnik-web static site SEO & compliance', () => {
       let checkedRescheduledStatus = false;
 
       for (const rel of htmlFiles) {
+        if (rel === path.join('open', 'index.html')) continue;
         const content = fs.readFileSync(path.join(tmpDir, rel), 'utf8');
         const blocks = extractJsonLdBlocks(content);
         const visibleText = extractVisibleBody(content);
@@ -796,6 +797,142 @@ describe('setnik-web static site SEO & compliance', () => {
     assert.ok(customSession.text().includes('Next Week Show'));
   });
 
+  it('generates /open/ deep-link fallback page, copies dot-directories cleanly, and uses a 60-day lookahead window', async () => {
+    assert.equal(DEFAULT_WINDOW_DAYS, 60);
+
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'setnik-web-open-'));
+    const tmpStatic = fs.mkdtempSync(path.join(os.tmpdir(), 'setnik-web-static-'));
+    try {
+      // Copy real static/open and also verify dot-directories like .well-known/ are copied into dist/
+      fs.cpSync(path.resolve(import.meta.dirname, '..', 'static', 'open'), path.join(tmpStatic, 'open'), { recursive: true });
+      fs.mkdirSync(path.join(tmpStatic, '.well-known'), { recursive: true });
+      fs.writeFileSync(path.join(tmpStatic, '.well-known', 'test-marker.json'), '{"ok":true}', 'utf8');
+
+      const now = new Date('2026-11-24T17:00:00Z');
+      const shows = [
+        {
+          id: 'day-45',
+          startsAt: '2027-01-08T20:00:00-05:00', // 45 days out -> INCLUDED in 60-day window
+          venue: { name: 'Bowery Ballroom', neighborhood: 'Lower East Side', area: 'Manhattan', metro: 'nyc', city: 'New York, NY', address: '6 Delancey St, New York, NY 10002', addressVisibility: 'public' },
+          acts: [{ name: 'Winter Headliner', order: 0 }],
+          genres: ['Indie Rock'],
+          price: { min: 25 },
+          status: 'scheduled',
+        },
+        {
+          id: 'day-65',
+          startsAt: '2027-01-28T20:00:00-05:00', // 65 days out -> EXCLUDED outside 60-day window
+          venue: { name: 'Bowery Ballroom', neighborhood: 'Lower East Side', area: 'Manhattan', metro: 'nyc', city: 'New York, NY', address: '6 Delancey St, New York, NY 10002', addressVisibility: 'public' },
+          acts: [{ name: 'Too Far Out Band', order: 0 }],
+          genres: ['Indie Rock'],
+          price: { min: 25 },
+          status: 'scheduled',
+        },
+      ];
+
+      const summary = await buildSite({
+        outDir: tmpDir,
+        staticDir: tmpStatic,
+        siteUrl: 'https://setnikapp.github.io',
+        now,
+        customData: { shows, flags: { jambaseEnabled: true, deezerEnabled: true }, attribution: [] },
+        log: { info: () => {}, warn: () => {} },
+      });
+
+      assert.equal(summary.totalShows, 1, 'Expected 45-day show included and 65-day show excluded');
+
+      // Dot-directory passthrough works alongside .nojekyll
+      assert.ok(fs.existsSync(path.join(tmpDir, '.nojekyll')));
+      assert.equal(fs.readFileSync(path.join(tmpDir, '.well-known', 'test-marker.json'), 'utf8'), '{"ok":true}');
+
+      // Hub copy & metadata reflect 60-day window (not 30-day)
+      const nycHub = fs.readFileSync(path.join(tmpDir, 'nyc-live-music', 'index.html'), 'utf8');
+      assert.ok(nycHub.includes('Next 60 Days'));
+      assert.ok(nycHub.includes('next 60 days'));
+      assert.ok(!/30[- ]day|30 days/i.test(nycHub), 'Hub page must not contain stale 30-day copy');
+
+      // /open/index.html exists, is noindex,nofollow, excluded from sitemaps, and references com.setnik.app
+      const openPath = path.join(tmpDir, 'open', 'index.html');
+      assert.ok(fs.existsSync(openPath), 'Expected dist/open/index.html to be generated');
+      const openHtml = fs.readFileSync(openPath, 'utf8');
+      assert.ok(openHtml.includes('<meta name="robots" content="noindex,nofollow">'));
+      assert.ok(openHtml.includes('com.setnik.app'));
+      assert.ok(openHtml.includes('https://play.google.com/store/apps/details?id=com.setnik.app'));
+      assert.ok(openHtml.includes('Open in Setnik'));
+      assert.ok(openHtml.includes('Get Setnik on Google Play'));
+      assert.ok(openHtml.includes('Browse live shows on web'));
+
+      const sitemapTxt = fs.readFileSync(path.join(tmpDir, 'sitemap.txt'), 'utf8');
+      assert.ok(!sitemapTxt.includes('/open/'), '/open/ must not be listed in sitemap.txt');
+
+      // Verify zero legacy repo/org names in dist/open/index.html
+      const SEP = '[\\s_-]*';
+      const legacyRxs = [
+        new RegExp(['hbn', 'mu' + 'sic'].join(SEP), 'i'),
+        new RegExp(['pu' + 'll', 'u' + 'p'].join(SEP), 'i'),
+        new RegExp(['sh' + 'ow', 'u' + 'p'].join(SEP), 'i'),
+        new RegExp(['co' + 'me', 'th' + 'ru'].join(SEP), 'i'),
+        new RegExp('gig' + 'mate', 'i'),
+      ];
+      for (const rx of legacyRxs) {
+        assert.ok(!rx.test(openHtml), `Legacy name matched in open/index.html: ${rx}`);
+      }
+
+      // Execute inline JS in vm on both Android and Desktop user agents
+      const scriptMatch = /<script>([\s\S]*?)<\/script>/i.exec(openHtml);
+      assert.ok(scriptMatch, 'Expected inline script in open/index.html');
+
+      const runOpenScript = (ua, search) => {
+        const openBtn = { href: 'setnik://open' };
+        const playBtn = { href: '' };
+        const statusEl = { textContent: '' };
+        let replacedUrl = null;
+        const win = {
+          location: {
+            search,
+            href: `https://setnikapp.github.io/open/${search}`,
+            replace: (u) => { replacedUrl = u; },
+          },
+        };
+        const sandbox = {
+          window: win,
+          navigator: { userAgent: ua },
+          document: {
+            getElementById: (id) => ({
+              'open-app-btn': openBtn,
+              'play-store-btn': playBtn,
+              'open-status': statusEl,
+            }[id] || null),
+          },
+          URLSearchParams,
+          encodeURIComponent,
+          String,
+        };
+        vm.runInNewContext(scriptMatch[1], sandbox);
+        return { openBtn, playBtn, statusEl, replacedUrl };
+      };
+
+      const androidRes = runOpenScript(
+        'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/120.0',
+        '?show=fp:123-abc<script>&m=NYC!!',
+      );
+      const expectedFallback = encodeURIComponent('https://play.google.com/store/apps/details?id=com.setnik.app');
+      const expectedIntent = `intent://open?show=fp%3A123-abcscript&m=nyc#Intent;scheme=setnik;package=com.setnik.app;S.browser_fallback_url=${expectedFallback};end`;
+      assert.equal(androidRes.openBtn.href, expectedIntent);
+      assert.equal(androidRes.replacedUrl, expectedIntent);
+
+      const desktopRes = runOpenScript(
+        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)',
+        '?id=cm-456&m=la',
+      );
+      assert.equal(desktopRes.openBtn.href, 'setnik://open?show=cm-456&m=la');
+      assert.equal(desktopRes.replacedUrl, null);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+      fs.rmSync(tmpStatic, { recursive: true, force: true });
+    }
+  });
+
   it('contains no personal account handle or legacy app names in any repository file', () => {
     // Constructed dynamically so this guard file never contains a forbidden literal.
     const SEP = '[\\s_-]*';
@@ -809,7 +946,7 @@ describe('setnik-web static site SEO & compliance', () => {
     ];
 
     const rootDir = path.resolve(import.meta.dirname, '..');
-    const scanDirs = ['src', 'data', 'tests', '.github'];
+    const scanDirs = ['src', 'data', 'tests', '.github', 'static/open'];
     const files = ['package.json', 'README.md', '.gitignore'];
     const walk = (dir) => {
       if (!fs.existsSync(dir)) return;

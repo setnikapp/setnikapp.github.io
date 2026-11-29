@@ -558,7 +558,7 @@ export function renderWeekendHubPage(hub, relatedAreaHubs, ctx) {
             ${playArrowIcon()} ${PRIMARY_CTA_LABEL}
           </a>
           <a class="btn-secondary" href="${href(basePath, `/${hub.metro.slug}-concerts-tonight/`)}">${hub.metro.shortName} Concerts Tonight</a>
-          <a class="btn-secondary" href="${href(basePath, `/${hub.metro.slug}-live-music/`)}">Full 30-day ${hub.metro.shortName} calendar</a>
+          <a class="btn-secondary" href="${href(basePath, `/${hub.metro.slug}-live-music/`)}">Full 60-day ${hub.metro.shortName} calendar</a>
         </div>
       </section>
 
@@ -566,7 +566,7 @@ export function renderWeekendHubPage(hub, relatedAreaHubs, ctx) {
       ${renderDateGroupedShows(
         hub.shows,
         ctx,
-        `No ${hub.metro.shortName} shows are posted for this weekend yet. Check the full 30-day calendar or open Setnik for fresh flyer uploads.`,
+        `No ${hub.metro.shortName} shows are posted for this weekend yet. Check the full 60-day calendar or open Setnik for fresh flyer uploads.`,
         {
           maxShows: MAX_HUB_SSR_SHOWS,
           browseAllHref: `/?city=${hub.metro.id}&when=weekend`,
@@ -600,7 +600,7 @@ export function renderTonightHubPage(hub, relatedAreaHubs, ctx) {
 
   const leadText = hub.shows.length > 0
     ? `${hub.shows.length} live music ${hub.shows.length === 1 ? 'show' : 'shows'} in ${hub.metro.name} tonight (${hub.todayLabel}). Preview bands right in the list or tap any bill for full set details.`
-    : `No shows left on tonight’s schedule in ${hub.metro.name} (${hub.todayLabel})—see tomorrow night’s picks below or browse the full 30-day calendar.`;
+    : `No shows left on tonight’s schedule in ${hub.metro.name} (${hub.todayLabel})—see tomorrow night’s picks below or browse the full 60-day calendar.`;
 
   return layout({
     title: `${hub.title} (${hub.todayShort}) | ${APP_NAME}`,
@@ -620,7 +620,7 @@ export function renderTonightHubPage(hub, relatedAreaHubs, ctx) {
             ${playArrowIcon()} ${PRIMARY_CTA_LABEL}
           </a>
           <a class="btn-secondary" href="${href(basePath, hub.weekendPath)}">${hub.metro.shortName} Shows This Weekend</a>
-          <a class="btn-secondary" href="${href(basePath, `/${hub.metro.slug}-live-music/`)}">Full 30-day ${hub.metro.shortName} calendar</a>
+          <a class="btn-secondary" href="${href(basePath, `/${hub.metro.slug}-live-music/`)}">Full 60-day ${hub.metro.shortName} calendar</a>
         </div>
       </section>
 
@@ -668,8 +668,8 @@ export function renderAreaHubPage(hub, siblingHubs, topVenues, ctx, metroGenres 
   ];
 
   return layout({
-    title: `${hub.label} Live Music & Upcoming Concerts (Next 30 Days) | ${APP_NAME}`,
-    description: `Browse ${hub.shows.length} upcoming live music shows and indie concerts in ${hub.label} over the next 30 days. Hear band previews and discover local venues on ${APP_NAME}.`,
+    title: `${hub.label} Live Music & Upcoming Concerts (Next 60 Days) | ${APP_NAME}`,
+    description: `Browse ${hub.shows.length} upcoming live music shows and indie concerts in ${hub.label} over the next 60 days. Hear band previews and discover local venues on ${APP_NAME}.`,
     canonicalPath: hub.path,
     pageSlug: hub.slug,
     ctx,
@@ -677,7 +677,7 @@ export function renderAreaHubPage(hub, siblingHubs, topVenues, ctx, metroGenres 
     body: html`
       ${renderBreadcrumbs(crumbs, basePath)}
       <section class="hero">
-        <span class="kicker">Hyperlocal Concert Guide · Next 30 Days</span>
+        <span class="kicker">Hyperlocal Concert Guide · Next 60 Days</span>
         <h1>${hub.label} Live Music</h1>
         <p class="lead">${hub.shows.length} upcoming ${hub.shows.length === 1 ? 'show' : 'shows'} in ${hub.label}${hub.metro && hub.label !== hub.metro.name ? ` (${hub.metro.name} area)` : ''}. Updated daily with club calendars, venue pages, and local bills.</p>
         <div class="leaf-actions">
@@ -771,7 +771,7 @@ export function renderVenuePage(venue, ctx) {
       <section class="hero">
         <span class="kicker">Venue Calendar · ${venue.area || venue.metro.name}</span>
         <h1>${venue.name}</h1>
-        <p class="lead">${addressLine} · ${venue.shows.length} upcoming ${venue.shows.length === 1 ? 'show' : 'shows'} over the next 30 days.</p>
+        <p class="lead">${addressLine} · ${venue.shows.length} upcoming ${venue.shows.length === 1 ? 'show' : 'shows'} over the next 60 days.</p>
         <div class="leaf-actions">
           <a class="btn-primary" id="venue-cta-${venue.slug}" href="${playStoreUrl(`venue-${venue.slug}`)}" rel="noopener">
             ${playArrowIcon()} ${PRIMARY_CTA_LABEL}
@@ -782,7 +782,7 @@ export function renderVenuePage(venue, ctx) {
       </section>
 
       ${renderFilterBar(venue.shows)}
-      ${renderDateGroupedShows(venue.shows, ctx, `No upcoming shows are listed for ${venue.name} in the next 30 days.`)}
+      ${renderDateGroupedShows(venue.shows, ctx, `No upcoming shows are listed for ${venue.name} in the next 60 days.`)}
       ${renderCtaBanner(`venue-${venue.slug}`, `Preview every band playing ${venue.name} on Setnik.`)}
     `,
   });
@@ -806,7 +806,7 @@ export function renderVenuesIndexPage(venues, ctx) {
 
   return layout({
     title: `Local Live Music Venues & Concert Calendars | ${APP_NAME}`,
-    description: `Browse upcoming 30-day concert schedules across ${venues.length} local live music venues on ${APP_NAME}.`,
+    description: `Browse upcoming 60-day concert schedules across ${venues.length} local live music venues on ${APP_NAME}.`,
     canonicalPath: '/venues/',
     pageSlug: 'venues',
     ctx,
@@ -817,7 +817,7 @@ export function renderVenuesIndexPage(venues, ctx) {
       <section class="hero">
         <span class="kicker">Venue Directory</span>
         <h1>Local Music Venues</h1>
-        <p class="lead">${venues.length} active rooms with upcoming shows in the next 30 days. Pick a venue to view its full calendar and sample billed artists.</p>
+        <p class="lead">${venues.length} active rooms with upcoming shows in the next 60 days. Pick a venue to view its full calendar and sample billed artists.</p>
       </section>
 
       ${venues.length === 0
@@ -854,7 +854,7 @@ export function renderGenrePage(genreObj, allGenres, ctx, cityGenreHubs = []) {
 
   return layout({
     title: `Upcoming ${genreObj.name} Concerts & Live Shows | ${APP_NAME}`,
-    description: `Explore ${genreObj.shows.length} upcoming ${genreObj.name} concerts over the next 30 days. Listen to band previews and swipe local ${genreObj.name} bills on ${APP_NAME}.`,
+    description: `Explore ${genreObj.shows.length} upcoming ${genreObj.name} concerts over the next 60 days. Listen to band previews and swipe local ${genreObj.name} bills on ${APP_NAME}.`,
     canonicalPath: genreObj.path,
     pageSlug: `genre-${genreObj.slug}`,
     ctx,
@@ -863,7 +863,7 @@ export function renderGenrePage(genreObj, allGenres, ctx, cityGenreHubs = []) {
     body: html`
       ${renderBreadcrumbs(crumbs, basePath)}
       <section class="hero">
-        <span class="kicker">Genre Guide · Next 30 Days</span>
+        <span class="kicker">Genre Guide · Next 60 Days</span>
         <h1>${genreObj.name} Concerts</h1>
         <p class="lead">${genreObj.shows.length} upcoming ${genreObj.name} ${genreObj.shows.length === 1 ? 'show' : 'shows'} across tracked local venues. Filter by genre inside the Setnik Android app to hear instant band previews.</p>
         <div class="leaf-actions">
@@ -920,8 +920,8 @@ export function renderCityGenrePage(hub, siblingGenresInCity = [], otherCitiesFo
   ];
 
   return layout({
-    title: `${hub.metro.shortName} ${hub.genreName} Concerts & Live Shows (Next 30 Days) | ${APP_NAME}`,
-    description: `Browse ${hub.shows.length} upcoming ${hub.genreName} concerts in ${hub.metro.name} over the next 30 days. Hear 30-second band previews and swipe local ${hub.genreName} bills on ${APP_NAME}.`,
+    title: `${hub.metro.shortName} ${hub.genreName} Concerts & Live Shows (Next 60 Days) | ${APP_NAME}`,
+    description: `Browse ${hub.shows.length} upcoming ${hub.genreName} concerts in ${hub.metro.name} over the next 60 days. Hear 30-second band previews and swipe local ${hub.genreName} bills on ${APP_NAME}.`,
     canonicalPath: hub.path,
     pageSlug: hub.slug,
     ctx,
@@ -929,7 +929,7 @@ export function renderCityGenrePage(hub, siblingGenresInCity = [], otherCitiesFo
     body: html`
       ${renderBreadcrumbs(crumbs, basePath)}
       <section class="hero">
-        <span class="kicker">Hyperlocal Genre Guide · ${hub.metro.name} · Next 30 Days</span>
+        <span class="kicker">Hyperlocal Genre Guide · ${hub.metro.name} · Next 60 Days</span>
         <h1>${hub.metro.shortName} ${hub.genreName} Shows</h1>
         <p class="lead">${hub.shows.length} upcoming ${hub.genreName} ${hub.shows.length === 1 ? 'concert' : 'concerts'} across ${hub.metro.name}. Tap any show for full lineups, venue details, and 30-second band previews.</p>
         <div class="leaf-actions">
@@ -998,7 +998,7 @@ export function renderGenresIndexPage(genres, ctx) {
       <section class="hero">
         <span class="kicker">Genre Clusters</span>
         <h1>Live Music by Genre</h1>
-        <p class="lead">Jump straight to the scenes you care about. Every genre page updates daily with the next 30 days of local bills.</p>
+        <p class="lead">Jump straight to the scenes you care about. Every genre page updates daily with the next 60 days of local bills.</p>
       </section>
 
       ${GENRE_GROUPS.map((group) => {
