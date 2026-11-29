@@ -32,6 +32,39 @@
       "hook": "Tired of Ticketmaster? This is how real NYC music fans find shows.",
       "source_signal": "Creator Search Insights: 'concertbts'",
       "audio_mode": "voiceover"
+    },
+    {
+      "date": "2026-11-29",
+      "metro": "la",
+      "slug": "la-sunday-night-hidden-gems",
+      "format": "carousel",
+      "template": "search_listicle",
+      "topic": "LA Sunday night underground shows",
+      "hook": "Stop wasting Sunday night in LA. Here’s what’s actually worth leaving for.",
+      "source_signal": "Google autocomplete: concerts in la tonight",
+      "audio_mode": "music_only"
+    },
+    {
+      "date": "2026-11-29",
+      "metro": "la",
+      "slug": "la-metal-scene-guide",
+      "format": "carousel",
+      "template": "scene_hot_take",
+      "topic": "The LA Underground Metal Scene",
+      "hook": "LA metal isn't dead, you’re just looking in the wrong places.",
+      "source_signal": "Google autocomplete: underground metal shows los angeles",
+      "audio_mode": "music_only"
+    },
+    {
+      "date": "2026-11-29",
+      "metro": "la",
+      "slug": "la-why-you-miss-shows",
+      "format": "video",
+      "template": "problem_solution",
+      "topic": "The 'Ticketmaster Bloat' struggle",
+      "hook": "Tired of scrolling 30 minutes just to find a show that isn't sold out?",
+      "source_signal": "Creator Search Insights: ConcertBand",
+      "audio_mode": "voiceover"
     }
   ]
 }
