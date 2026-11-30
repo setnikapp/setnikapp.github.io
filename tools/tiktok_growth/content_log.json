@@ -65,6 +65,39 @@
       "hook": "Tired of scrolling 30 minutes just to find a show that isn't sold out?",
       "source_signal": "Creator Search Insights: ConcertBand",
       "audio_mode": "voiceover"
+    },
+    {
+      "date": "2026-11-30",
+      "metro": "nyc",
+      "slug": "nyc-monday-night-music-guide",
+      "format": "carousel",
+      "template": "search_listicle",
+      "topic": "Best NYC shows for Monday, Nov 30",
+      "hook": "Who said Monday nights in NYC are dead? 💀 Check these out.",
+      "source_signal": "Google autocomplete 'live music nyc tonight'",
+      "audio_mode": "music_only"
+    },
+    {
+      "date": "2026-11-30",
+      "metro": "nyc",
+      "slug": "nyc-concert-manners-guide",
+      "format": "carousel",
+      "template": "problem_solution",
+      "topic": "Concert etiquette for 2026",
+      "hook": "POV: You’re at a NYC show and the person next to you is doing this... 🚩",
+      "source_signal": "Creator Search Insights 'concert manners'",
+      "audio_mode": "music_only"
+    },
+    {
+      "date": "2026-11-30",
+      "metro": "nyc",
+      "slug": "nyc-monday-night-indie-finds",
+      "format": "video",
+      "template": "scene_hot_take",
+      "topic": "The NYC indie music pivot",
+      "hook": "Stop doom-scrolling. There is actually live music in NYC tonight.",
+      "source_signal": "Google autocomplete 'live music nyc tonight'",
+      "audio_mode": "voiceover"
     }
   ]
 }
