@@ -98,6 +98,39 @@
       "hook": "Stop doom-scrolling. There is actually live music in NYC tonight.",
       "source_signal": "Google autocomplete 'live music nyc tonight'",
       "audio_mode": "voiceover"
+    },
+    {
+      "date": "2026-12-01",
+      "metro": "la",
+      "slug": "la-tuesday-night-hidden-gems",
+      "format": "carousel",
+      "template": "search_listicle",
+      "topic": "LA Tuesday night live music gems",
+      "hook": "Tuesday in LA? 💀 Don't stay home. These 3 spots are popping tonight.",
+      "source_signal": "Google autocomplete: concerts in la tonight",
+      "audio_mode": "music_only"
+    },
+    {
+      "date": "2026-12-01",
+      "metro": "la",
+      "slug": "la-underground-show-bingo",
+      "format": "carousel",
+      "template": "scene_hot_take",
+      "topic": "Underground LA show discovery",
+      "hook": "POV: You actually found a cool show in LA without checking 10 websites.",
+      "source_signal": "Google autocomplete: underground concerts los angeles",
+      "audio_mode": "music_only"
+    },
+    {
+      "date": "2026-12-01",
+      "metro": "la",
+      "slug": "la-concert-hall-vibes",
+      "format": "video",
+      "template": "short_explainer",
+      "topic": "ConcertHall vibe check",
+      "hook": "Stop going to the same 2 venues. Your LA music taste needs a upgrade.",
+      "source_signal": "Creator Search Insight: ConcertHall",
+      "audio_mode": "voiceover"
     }
   ]
 }
