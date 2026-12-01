@@ -60,7 +60,7 @@ function playArrowIcon() {
 }
 
 function googlePlayBadge(url, id = 'play-badge-home') {
-  return html`<a class="play-badge" id="${id}" href="${url}" rel="noopener" aria-label="Get Setnik on Google Play">
+  return html`<a class="play-badge" id="${id}" data-platform-cta="badge" href="${url}" rel="noopener" aria-label="Get Setnik on Google Play">
     <svg class="play-badge-icon" width="22" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <path d="M3.6 2.3C3.2 2.7 3 3.3 3 4.1V19.9C3 20.7 3.2 21.3 3.6 21.7L3.7 21.8L12.7 12.8V12.6V12.4L3.7 3.4L3.6 2.3Z" fill="#4285F4"/>
       <path d="M15.7 15.8L12.7 12.8V12.6V12.4L15.7 9.4L15.8 9.5L19.4 11.5C20.4 12.1 20.4 13.1 19.4 13.7L15.8 15.7L15.7 15.8Z" fill="#FBBC04"/>
@@ -87,9 +87,10 @@ function layout({
   ogImageAlt = null,
   body,
 }) {
-  const { siteUrl, basePath, attribution, flags, generatedDate, googleSiteVerification } = ctx;
+  const { siteUrl, basePath, attribution, flags, generatedDate, googleSiteVerification, goatcounterCode } = ctx;
   const fullCanonical = canonicalUrl(siteUrl, canonicalPath);
   const ctaUrl = playStoreUrl(pageSlug);
+  const cleanGcCode = String(goatcounterCode || '').trim().replace(/[^a-zA-Z0-9-]/g, '');
   const defaultOgImage = canonicalUrl(siteUrl, '/assets/og-card.png');
   const resolvedOgImage = ogImage || defaultOgImage;
   const isDefaultOgImage = resolvedOgImage === defaultOgImage;
@@ -130,9 +131,10 @@ function layout({
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="${href(basePath, '/assets/styles.css')}">
+  ${cleanGcCode ? html`<script data-goatcounter="https://${cleanGcCode}.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>` : ''}
   ${ldScripts}
 </head>
-<body>
+<body data-base-path="${basePath}">
   <a class="skip-link" href="#main-content">Skip to concert listings</a>
   <header class="site-header">
     <div class="wrap header-inner">
@@ -177,11 +179,23 @@ function layout({
     <div class="android-bar-inner">
       <img class="android-bar-icon" src="${href(basePath, '/assets/favicon.svg')}" alt="" width="34" height="34" aria-hidden="true">
       <div class="android-bar-copy">
-        <strong>Setnik for Android</strong>
-        <span>30s band previews &amp; one-tap calendar saves</span>
+        <strong data-android-bar-title>Setnik for Android</strong>
+        <span data-android-bar-sub>30s band previews &amp; one-tap calendar saves</span>
       </div>
       <a class="android-bar-cta" id="android-bar-cta-${slugify(pageSlug, 36)}" href="${ctaUrl}" rel="noopener">Get App</a>
       <button type="button" class="android-bar-close" data-android-bar-close aria-label="Dismiss Android app banner">×</button>
+    </div>
+  </aside>
+
+  <aside class="ios-sticky-bar" data-ios-bar hidden aria-label="Setnik for iPhone early access">
+    <div class="android-bar-inner">
+      <img class="android-bar-icon" src="${href(basePath, '/assets/favicon.svg')}" alt="" width="34" height="34" aria-hidden="true">
+      <div class="android-bar-copy">
+        <strong data-ios-bar-title>Setnik for iPhone is coming</strong>
+        <span data-ios-bar-sub>Get Thursday NYC picks + iOS early access</span>
+      </div>
+      <a class="android-bar-cta" id="ios-bar-cta-${slugify(pageSlug, 36)}" data-ios-bar-cta href="#weekend-picks">Early Access</a>
+      <button type="button" class="android-bar-close" data-ios-bar-close aria-label="Dismiss iPhone early access banner">×</button>
     </div>
   </aside>
 
@@ -205,16 +219,53 @@ function renderCtaBanner(pageSlug, heading = 'Hear every band before you pick to
   const url = playStoreUrl(pageSlug);
   return html`<aside class="cta-banner" aria-label="Download Setnik on Google Play">
     <div class="cta-banner-copy">
-      <span class="kicker">Free Android App</span>
+      <span class="kicker" data-cta-kicker>Free Android App</span>
       <h2>${heading}</h2>
       <p>Swipe tonight’s and this week’s local shows, hear a 30-second audio preview on every card, filter by genre or price, and save picks to your calendar in one tap.</p>
     </div>
     <div>
-      <a class="btn-primary" id="cta-play-${slugify(pageSlug, 40)}" href="${url}" rel="noopener">
+      <a class="btn-primary" id="cta-play-${slugify(pageSlug, 40)}" data-platform-cta="primary" href="${url}" rel="noopener">
         ${playArrowIcon()} ${PRIMARY_CTA_LABEL}
       </a>
     </div>
   </aside>`;
+}
+
+/** Thursday weekend picks + iPhone early-access email capture section (#weekend-picks). */
+function renderWaitlistSection({ metroLabel = 'NYC', pageSlug = 'home' }, ctx) {
+  const formAction = safeWebUrl(ctx?.newsletterFormAction) || '';
+  const inputId = `waitlist-email-${slugify(pageSlug, 32)}`;
+  const cleanTag = slugify(pageSlug || 'home', 48);
+
+  return html`<section class="waitlist-card" id="weekend-picks" aria-labelledby="waitlist-heading">
+    <div class="waitlist-copy">
+      <span class="kicker">Thursday Weekend Picks · iPhone Early Access</span>
+      <h2 id="waitlist-heading">Get Thursday ${metroLabel} weekend picks + iPhone early access</h2>
+      <p>One short email every Thursday with top ${metroLabel} EDM, indie, and free shows this weekend—plus first invite when Setnik launches on iOS.</p>
+    </div>
+    <form
+      class="waitlist-form"
+      data-waitlist-form
+      data-page-slug="${cleanTag}"
+      data-metro-label="${metroLabel}"
+      data-support-email="${SUPPORT_EMAIL}"
+      ${formAction ? html`action="${formAction}" method="post" target="_blank"` : raw('method="post"')}
+    >
+      <label class="sr-only" for="${inputId}">Email address</label>
+      <input
+        type="email"
+        id="${inputId}"
+        name="email"
+        class="waitlist-input"
+        placeholder="you@example.com"
+        autocomplete="email"
+        required
+      >
+      <input type="hidden" name="tag" value="${cleanTag}">
+      <button type="submit" class="waitlist-submit">Get Thursday Picks</button>
+    </form>
+    <p class="waitlist-status" data-waitlist-status aria-live="polite" hidden></p>
+  </section>`;
 }
 
 /** Group chronologically sorted shows by local YYYY-MM-DD date string. */
@@ -524,6 +575,7 @@ export function renderHomePage({ shows, homeShows = shows, homeMetros = [], week
         </div>
       </section>` : ''}
 
+      ${renderWaitlistSection({ metroLabel: defaultMetro?.shortName || 'NYC', pageSlug }, ctx)}
       ${renderCtaBanner(pageSlug)}
     `,
   });
@@ -533,6 +585,7 @@ export function renderHomePage({ shows, homeShows = shows, homeMetros = [], week
 export function renderWeekendHubPage(hub, relatedAreaHubs, ctx) {
   const { siteUrl, basePath } = ctx;
   const visibleShows = hub.shows.slice(0, MAX_HUB_SSR_SHOWS);
+  const isPriority = PRIORITY_METROS.includes(hub.metro.id);
   const crumbs = [
     { name: 'Home', path: '/', url: canonicalUrl(siteUrl, '/') },
     { name: `${hub.metro.shortName} Live Music`, path: `/${hub.metro.slug}-live-music/`, url: canonicalUrl(siteUrl, `/${hub.metro.slug}-live-music/`) },
@@ -554,10 +607,12 @@ export function renderWeekendHubPage(hub, relatedAreaHubs, ctx) {
         <h1>${hub.title}</h1>
         <p class="lead">${hub.shows.length} upcoming ${hub.shows.length === 1 ? 'concert' : 'concerts'} across ${hub.metro.name} for ${hub.dateRangeLabel}. Tap any show for full lineup details and 30-second band previews.</p>
         <div class="leaf-actions">
-          <a class="btn-primary" id="hub-cta-${hub.slug}" href="${playStoreUrl(hub.slug)}" rel="noopener">
+          <a class="btn-primary" id="hub-cta-${hub.slug}" data-platform-cta="primary" href="${playStoreUrl(hub.slug)}" rel="noopener">
             ${playArrowIcon()} ${PRIMARY_CTA_LABEL}
           </a>
           <a class="btn-secondary" href="${href(basePath, `/${hub.metro.slug}-concerts-tonight/`)}">${hub.metro.shortName} Concerts Tonight</a>
+          ${isPriority ? html`<a class="btn-secondary" href="${href(basePath, `/${hub.metro.slug}-edm-this-weekend/`)}">${hub.metro.shortName} EDM This Weekend</a>` : ''}
+          ${isPriority ? html`<a class="btn-secondary" href="${href(basePath, `/free-shows-${hub.metro.slug}-this-weekend/`)}">Free ${hub.metro.shortName} Shows</a>` : ''}
           <a class="btn-secondary" href="${href(basePath, `/${hub.metro.slug}-live-music/`)}">Full 60-day ${hub.metro.shortName} calendar</a>
         </div>
       </section>
@@ -583,6 +638,7 @@ export function renderWeekendHubPage(hub, relatedAreaHubs, ctx) {
         </div>
       </section>` : ''}
 
+      ${renderWaitlistSection({ metroLabel: hub.metro.shortName, pageSlug: hub.slug }, ctx)}
       ${renderCtaBanner(hub.slug, `Swipe ${hub.metro.shortName} shows this weekend on Setnik.`)}
     `,
   });
@@ -616,7 +672,7 @@ export function renderTonightHubPage(hub, relatedAreaHubs, ctx) {
         <h1>${hub.title}</h1>
         <p class="lead">${leadText}</p>
         <div class="leaf-actions">
-          <a class="btn-primary" id="hub-cta-${hub.slug}" href="${playStoreUrl(hub.slug)}" rel="noopener">
+          <a class="btn-primary" id="hub-cta-${hub.slug}" data-platform-cta="primary" href="${playStoreUrl(hub.slug)}" rel="noopener">
             ${playArrowIcon()} ${PRIMARY_CTA_LABEL}
           </a>
           <a class="btn-secondary" href="${href(basePath, hub.weekendPath)}">${hub.metro.shortName} Shows This Weekend</a>
@@ -650,7 +706,164 @@ export function renderTonightHubPage(hub, relatedAreaHubs, ctx) {
         </div>
       </section>` : ''}
 
+      ${renderWaitlistSection({ metroLabel: hub.metro.shortName, pageSlug: hub.slug }, ctx)}
       ${renderCtaBanner(hub.slug, `Pick tonight’s ${hub.metro.shortName} show with 30-second band previews on Setnik.`)}
+    `,
+  });
+}
+
+/** 2c. Priority EDM Weekend Sub-Hub (e.g. /nyc-edm-this-weekend/) — NO Event JSON-LD! */
+export function renderEdmWeekendHubPage(hub, relatedAreaHubs, ctx) {
+  const { siteUrl, basePath } = ctx;
+  const visibleShows = hub.shows.slice(0, MAX_HUB_SSR_SHOWS);
+  const crumbs = [
+    { name: 'Home', path: '/', url: canonicalUrl(siteUrl, '/') },
+    { name: `${hub.metro.shortName} Live Music`, path: `/${hub.metro.slug}-live-music/`, url: canonicalUrl(siteUrl, `/${hub.metro.slug}-live-music/`) },
+    { name: `${hub.metro.shortName} This Weekend`, path: hub.weekendPath, url: canonicalUrl(siteUrl, hub.weekendPath) },
+    { name: hub.shortTitle, path: hub.path, url: canonicalUrl(siteUrl, hub.path) },
+  ];
+
+  const leadText = hub.shows.length > 0
+    ? `${hub.shows.length} EDM, club, and darkwave ${hub.shows.length === 1 ? 'show' : 'shows'} in ${hub.metro.name} this weekend (${hub.dateRangeLabel}). Preview DJs and live acts right in the list.`
+    : `No ${hub.metro.shortName} EDM shows are on this weekend’s calendar yet (${hub.dateRangeLabel})—check upcoming EDM nights below or filter the full 60-day schedule.`;
+
+  return layout({
+    title: `${hub.title} (${hub.dateRangeLabel}) | ${APP_NAME}`,
+    description: `Find ${hub.shows.length} EDM and club shows in ${hub.metro.name} this weekend (${hub.dateRangeLabel}). Hear 30-second artist previews and swipe local sets on ${APP_NAME}.`,
+    canonicalPath: hub.path,
+    pageSlug: hub.slug,
+    ctx,
+    jsonLdBlocks: [buildBreadcrumbJsonLd(crumbs)],
+    body: html`
+      ${renderBreadcrumbs(crumbs, basePath)}
+      <section class="hero">
+        <span class="kicker">EDM &amp; Club Guide · ${hub.dateRangeLabel}</span>
+        <h1>${hub.title}</h1>
+        <p class="lead">${leadText}</p>
+        <div class="leaf-actions">
+          <a class="btn-primary" id="hub-cta-${hub.slug}" data-platform-cta="primary" href="${playStoreUrl(hub.slug)}" rel="noopener">
+            ${playArrowIcon()} ${PRIMARY_CTA_LABEL}
+          </a>
+          <a class="btn-secondary" href="${href(basePath, hub.weekendPath)}">All ${hub.metro.shortName} Weekend Shows</a>
+          <a class="btn-secondary" href="${href(basePath, hub.freeWeekendPath)}">Free ${hub.metro.shortName} Shows</a>
+          <a class="btn-secondary" href="${href(basePath, `/?city=${hub.metro.id}&when=weekend&genre=electronic`)}">Interactive EDM Filter</a>
+        </div>
+      </section>
+
+      ${hub.shows.length > 0 ? html`
+        ${renderFilterBar(visibleShows)}
+        ${renderDateGroupedShows(
+          hub.shows,
+          ctx,
+          `No ${hub.metro.shortName} EDM shows are posted for this weekend yet.`,
+          {
+            maxShows: MAX_HUB_SSR_SHOWS,
+            browseAllHref: `/?city=${hub.metro.id}&when=weekend&genre=electronic`,
+            browseAllLabel: `Browse all ${hub.shows.length} ${hub.metro.shortName} EDM weekend shows →`,
+          },
+        )}
+      ` : ''}
+
+      ${(hub.shows.length < 6 && hub.upcomingShows && hub.upcomingShows.length > 0) ? html`<section class="section">
+        <div class="section-head">
+          <h2>More Upcoming ${hub.metro.shortName} EDM Shows</h2>
+          <a class="section-more" href="${href(basePath, `/?city=${hub.metro.id}&when=all&genre=electronic`)}">Filter all EDM →</a>
+        </div>
+        ${renderDateGroupedShows(hub.upcomingShows.slice(0, 30), ctx)}
+      </section>` : (hub.shows.length === 0 ? html`<div class="empty-state">
+        <p>No upcoming ${hub.metro.shortName} EDM shows are listed right now.</p>
+        <p><a href="${href(basePath, `/${hub.metro.slug}-live-music/`)}">Browse full 60-day ${hub.metro.shortName} calendar</a></p>
+      </div>` : '')}
+
+      ${relatedAreaHubs.length ? html`<section class="section">
+        <div class="section-head">
+          <h2>Explore ${hub.metro.shortName} Areas</h2>
+        </div>
+        <div class="tag-row">
+          ${relatedAreaHubs.map((a) => html`<a class="tag" href="${href(basePath, a.path)}">${a.label} (${a.shows.length})</a>`)}
+        </div>
+      </section>` : ''}
+
+      ${renderWaitlistSection({ metroLabel: hub.metro.shortName, pageSlug: hub.slug }, ctx)}
+      ${renderCtaBanner(hub.slug, `Swipe ${hub.metro.shortName} EDM shows with 30-second previews on Setnik.`)}
+    `,
+  });
+}
+
+/** 2d. Priority Free Weekend Sub-Hub (e.g. /free-shows-nyc-this-weekend/) — NO Event JSON-LD! */
+export function renderFreeWeekendHubPage(hub, relatedAreaHubs, ctx) {
+  const { siteUrl, basePath } = ctx;
+  const visibleShows = hub.shows.slice(0, MAX_HUB_SSR_SHOWS);
+  const crumbs = [
+    { name: 'Home', path: '/', url: canonicalUrl(siteUrl, '/') },
+    { name: `${hub.metro.shortName} Live Music`, path: `/${hub.metro.slug}-live-music/`, url: canonicalUrl(siteUrl, `/${hub.metro.slug}-live-music/`) },
+    { name: `${hub.metro.shortName} This Weekend`, path: hub.weekendPath, url: canonicalUrl(siteUrl, hub.weekendPath) },
+    { name: hub.shortTitle, path: hub.path, url: canonicalUrl(siteUrl, hub.path) },
+  ];
+
+  const leadText = hub.shows.length > 0
+    ? `${hub.shows.length} free live music ${hub.shows.length === 1 ? 'show' : 'shows'} in ${hub.metro.name} this weekend (${hub.dateRangeLabel}). Sample bands in 30 seconds before you head out.`
+    : `No verified free ${hub.metro.shortName} shows are posted for this weekend yet (${hub.dateRangeLabel})—see upcoming free shows below or browse all weekend concerts.`;
+
+  return layout({
+    title: `${hub.title} (${hub.dateRangeLabel}) | ${APP_NAME}`,
+    description: `Browse ${hub.shows.length} free live concerts in ${hub.metro.name} this weekend (${hub.dateRangeLabel}). Hear 30-second previews and discover local shows on ${APP_NAME}.`,
+    canonicalPath: hub.path,
+    pageSlug: hub.slug,
+    ctx,
+    jsonLdBlocks: [buildBreadcrumbJsonLd(crumbs)],
+    body: html`
+      ${renderBreadcrumbs(crumbs, basePath)}
+      <section class="hero">
+        <span class="kicker">Free Concerts · ${hub.dateRangeLabel}</span>
+        <h1>${hub.title}</h1>
+        <p class="lead">${leadText}</p>
+        <div class="leaf-actions">
+          <a class="btn-primary" id="hub-cta-${hub.slug}" data-platform-cta="primary" href="${playStoreUrl(hub.slug)}" rel="noopener">
+            ${playArrowIcon()} ${PRIMARY_CTA_LABEL}
+          </a>
+          <a class="btn-secondary" href="${href(basePath, hub.weekendPath)}">All ${hub.metro.shortName} Weekend Shows</a>
+          <a class="btn-secondary" href="${href(basePath, hub.edmWeekendPath)}">${hub.metro.shortName} EDM This Weekend</a>
+          <a class="btn-secondary" href="${href(basePath, hub.tonightPath)}">${hub.metro.shortName} Concerts Tonight</a>
+        </div>
+      </section>
+
+      ${hub.shows.length > 0 ? html`
+        ${renderFilterBar(visibleShows)}
+        ${renderDateGroupedShows(
+          hub.shows,
+          ctx,
+          `No free ${hub.metro.shortName} shows are posted for this weekend yet.`,
+          {
+            maxShows: MAX_HUB_SSR_SHOWS,
+            browseAllHref: `/?city=${hub.metro.id}&when=weekend`,
+            browseAllLabel: `Browse all ${hub.metro.shortName} weekend shows →`,
+          },
+        )}
+      ` : ''}
+
+      ${(hub.shows.length < 6 && hub.upcomingShows && hub.upcomingShows.length > 0) ? html`<section class="section">
+        <div class="section-head">
+          <h2>Upcoming Free Shows</h2>
+          <a class="section-more" href="${href(basePath, `/${hub.metro.slug}-live-music/`)}">Full 60-day calendar →</a>
+        </div>
+        ${renderDateGroupedShows(hub.upcomingShows.slice(0, 30), ctx)}
+      </section>` : (hub.shows.length === 0 ? html`<div class="empty-state">
+        <p>No upcoming free ${hub.metro.shortName} shows are listed right now.</p>
+        <p><a href="${href(basePath, hub.weekendPath)}">See all ${hub.metro.shortName} weekend shows</a></p>
+      </div>` : '')}
+
+      ${relatedAreaHubs.length ? html`<section class="section">
+        <div class="section-head">
+          <h2>Explore ${hub.metro.shortName} Areas</h2>
+        </div>
+        <div class="tag-row">
+          ${relatedAreaHubs.map((a) => html`<a class="tag" href="${href(basePath, a.path)}">${a.label} (${a.shows.length})</a>`)}
+        </div>
+      </section>` : ''}
+
+      ${renderWaitlistSection({ metroLabel: hub.metro.shortName, pageSlug: hub.slug }, ctx)}
+      ${renderCtaBanner(hub.slug, `Filter free and under-$20 ${hub.metro.shortName} shows on Setnik.`)}
     `,
   });
 }
@@ -659,6 +872,7 @@ export function renderTonightHubPage(hub, relatedAreaHubs, ctx) {
 export function renderAreaHubPage(hub, siblingHubs, topVenues, ctx, metroGenres = []) {
   const { siteUrl, basePath } = ctx;
   const visibleShows = hub.shows.slice(0, MAX_HUB_SSR_SHOWS);
+  const isPriority = PRIORITY_METROS.includes(hub.metro.id);
   const crumbs = [
     { name: 'Home', path: '/', url: canonicalUrl(siteUrl, '/') },
     ...(hub.parentMetroPath && hub.parentMetroPath !== hub.path
@@ -681,11 +895,13 @@ export function renderAreaHubPage(hub, siblingHubs, topVenues, ctx, metroGenres 
         <h1>${hub.label} Live Music</h1>
         <p class="lead">${hub.shows.length} upcoming ${hub.shows.length === 1 ? 'show' : 'shows'} in ${hub.label}${hub.metro && hub.label !== hub.metro.name ? ` (${hub.metro.name} area)` : ''}. Updated daily with club calendars, venue pages, and local bills.</p>
         <div class="leaf-actions">
-          <a class="btn-primary" id="hub-cta-${hub.slug}" href="${playStoreUrl(hub.slug)}" rel="noopener">
+          <a class="btn-primary" id="hub-cta-${hub.slug}" data-platform-cta="primary" href="${playStoreUrl(hub.slug)}" rel="noopener">
             ${playArrowIcon()} ${PRIMARY_CTA_LABEL}
           </a>
           ${hub.tonightPath ? html`<a class="btn-secondary" href="${href(basePath, hub.tonightPath)}">${hub.metro.shortName} Concerts Tonight</a>` : ''}
           ${hub.weekendPath ? html`<a class="btn-secondary" href="${href(basePath, hub.weekendPath)}">${hub.metro.shortName} Shows This Weekend</a>` : ''}
+          ${isPriority ? html`<a class="btn-secondary" href="${href(basePath, `/${hub.metro.slug}-edm-this-weekend/`)}">${hub.metro.shortName} EDM This Weekend</a>` : ''}
+          ${isPriority ? html`<a class="btn-secondary" href="${href(basePath, `/free-shows-${hub.metro.slug}-this-weekend/`)}">Free ${hub.metro.shortName} Shows</a>` : ''}
         </div>
       </section>
 
@@ -734,6 +950,7 @@ export function renderAreaHubPage(hub, siblingHubs, topVenues, ctx, metroGenres 
         </div>
       </section>` : ''}
 
+      ${renderWaitlistSection({ metroLabel: hub.metro.shortName, pageSlug: hub.slug }, ctx)}
       ${renderCtaBanner(hub.slug, `Discover ${hub.label} bands with 30-second previews.`)}
     `,
   });
@@ -773,7 +990,7 @@ export function renderVenuePage(venue, ctx) {
         <h1>${venue.name}</h1>
         <p class="lead">${addressLine} · ${venue.shows.length} upcoming ${venue.shows.length === 1 ? 'show' : 'shows'} over the next 60 days.</p>
         <div class="leaf-actions">
-          <a class="btn-primary" id="venue-cta-${venue.slug}" href="${playStoreUrl(`venue-${venue.slug}`)}" rel="noopener">
+          <a class="btn-primary" id="venue-cta-${venue.slug}" data-platform-cta="primary" href="${playStoreUrl(`venue-${venue.slug}`)}" rel="noopener">
             ${playArrowIcon()} ${PRIMARY_CTA_LABEL}
           </a>
           ${postal ? html`<a class="btn-secondary" href="${mapsUrl}" target="_blank" rel="noopener">Open in Google Maps</a>` : ''}
@@ -867,7 +1084,7 @@ export function renderGenrePage(genreObj, allGenres, ctx, cityGenreHubs = []) {
         <h1>${genreObj.name} Concerts</h1>
         <p class="lead">${genreObj.shows.length} upcoming ${genreObj.name} ${genreObj.shows.length === 1 ? 'show' : 'shows'} across tracked local venues. Filter by genre inside the Setnik Android app to hear instant band previews.</p>
         <div class="leaf-actions">
-          <a class="btn-primary" id="genre-cta-${genreObj.slug}" href="${playStoreUrl(`genre-${genreObj.slug}`)}" rel="noopener">
+          <a class="btn-primary" id="genre-cta-${genreObj.slug}" data-platform-cta="primary" href="${playStoreUrl(`genre-${genreObj.slug}`)}" rel="noopener">
             ${playArrowIcon()} ${PRIMARY_CTA_LABEL}
           </a>
         </div>
@@ -933,7 +1150,7 @@ export function renderCityGenrePage(hub, siblingGenresInCity = [], otherCitiesFo
         <h1>${hub.metro.shortName} ${hub.genreName} Shows</h1>
         <p class="lead">${hub.shows.length} upcoming ${hub.genreName} ${hub.shows.length === 1 ? 'concert' : 'concerts'} across ${hub.metro.name}. Tap any show for full lineups, venue details, and 30-second band previews.</p>
         <div class="leaf-actions">
-          <a class="btn-primary" id="cg-cta-${hub.slug}" href="${playStoreUrl(hub.slug)}" rel="noopener">
+          <a class="btn-primary" id="cg-cta-${hub.slug}" data-platform-cta="primary" href="${playStoreUrl(hub.slug)}" rel="noopener">
             ${playArrowIcon()} ${PRIMARY_CTA_LABEL}
           </a>
           <a class="btn-secondary" href="${href(basePath, metroHubPath)}">All ${hub.metro.shortName} shows</a>
@@ -971,6 +1188,7 @@ export function renderCityGenrePage(hub, siblingGenresInCity = [], otherCitiesFo
         </div>
       </section>` : ''}
 
+      ${renderWaitlistSection({ metroLabel: hub.metro.shortName, pageSlug: hub.slug }, ctx)}
       ${renderCtaBanner(hub.slug, `Swipe ${hub.metro.shortName} ${hub.genreName} shows with 30-second previews.`)}
     `,
   });
@@ -1167,7 +1385,7 @@ export function renderShowLeafPage(show, { sameVenueShows = [], sameNightShows =
             </section>` : ''}
 
             <div class="leaf-actions">
-              <a class="btn-primary" id="leaf-cta-play" href="${ctaUrl}" rel="noopener">
+              <a class="btn-primary" id="leaf-cta-play" data-platform-cta="primary" href="${ctaUrl}" rel="noopener">
                 ${playArrowIcon()} ${PRIMARY_CTA_LABEL}
               </a>
               ${ticketUrl ? html`<a class="btn-secondary" href="${ticketUrl}" target="_blank" rel="noopener nofollow">Tickets &amp; Event Info</a>` : ''}
@@ -1179,7 +1397,7 @@ export function renderShowLeafPage(show, { sameVenueShows = [], sameNightShows =
               <span class="kicker">Want the full local scene?</span>
               <h2>Swipe tonight’s bills on Setnik</h2>
               <p>Auto-playing 30-second band previews, genre &amp; price filters, and one-tap calendar reminders for shows across ${metro.name}.</p>
-              <a class="btn-primary" id="sidebar-cta-play" href="${ctaUrl}" rel="noopener">
+              <a class="btn-primary" id="sidebar-cta-play" data-platform-cta="primary" href="${ctaUrl}" rel="noopener">
                 ${playArrowIcon()} ${PRIMARY_CTA_LABEL}
               </a>
               <span class="cta-note">Free on Android · Package com.setnik.app</span>
@@ -1230,7 +1448,7 @@ export function renderNotFoundPage(ctx) {
         <h1>That set already wrapped.</h1>
         <p class="lead">Concert pages automatically rotate as shows pass. Jump back to upcoming live music near you or swipe fresh bills on the Setnik Android app.</p>
         <div class="leaf-actions">
-          <a class="btn-primary" href="${playStoreUrl('not-found')}" rel="noopener">${playArrowIcon()} ${PRIMARY_CTA_LABEL}</a>
+          <a class="btn-primary" data-platform-cta="primary" href="${playStoreUrl('not-found')}" rel="noopener">${playArrowIcon()} ${PRIMARY_CTA_LABEL}</a>
           <a class="btn-secondary" href="${href(basePath, '/')}">Browse upcoming shows</a>
         </div>
       </section>

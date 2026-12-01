@@ -2,20 +2,23 @@ name: Weekly TikTok Genre Carousels
 
 on:
   schedule:
+    # Mondays 19:00 UTC (2:00 PM EST / 3:00 PM EDT): NYC EDM monthly angles (4 drafts)
+    - cron: '0 19 * * 1'
     # Wednesdays 19:00 UTC (2:00 PM EST / 3:00 PM EDT): NYC non-electronic genres (4 drafts)
     - cron: '0 19 * * 3'
-    # Thursdays 19:00 UTC (2:00 PM EST / 3:00 PM EDT): Electronic multi-city roundups (NYC, LA, Chicago, Austin, Montreal — 5 drafts)
+    # Thursdays 19:00 UTC (2:00 PM EST / 3:00 PM EDT): EDM multi-city roundups (NYC, LA, Chicago, Austin, Montreal — 5 drafts)
     - cron: '0 19 * * 4'
-    # Fridays 19:00 UTC (2:00 PM EST / 3:00 PM EDT): Top 2 NYC Electronic artist spotlights by Deezer fans (2 drafts)
+    # Fridays 19:00 UTC (2:00 PM EST / 3:00 PM EDT): Top 2 NYC EDM artist spotlights by Deezer fans (2 drafts)
     - cron: '0 19 * * 5'
   workflow_dispatch:
     inputs:
       batch:
-        description: 'Weekly batch to run (electronic_cities, electronic_spotlights, or nyc_genres)'
+        description: 'Weekly batch to run (nyc_edm_angles, electronic_cities, electronic_spotlights, or nyc_genres)'
         type: choice
         required: true
-        default: 'electronic_cities'
+        default: 'nyc_edm_angles'
         options:
+          - nyc_edm_angles
           - electronic_cities
           - electronic_spotlights
           - nyc_genres
@@ -57,12 +60,13 @@ jobs:
           RUN_DATE="$(TZ=America/New_York date +%Y-%m-%d)"
           if [ "${EVENT_NAME}" = "schedule" ]; then
             case "${EVENT_SCHEDULE}" in
+              "0 19 * * 1") BATCH="nyc_edm_angles" ;;
               "0 19 * * 3") BATCH="nyc_genres" ;;
               "0 19 * * 5") BATCH="electronic_spotlights" ;;
               *) BATCH="electronic_cities" ;;
             esac
           else
-            BATCH="${INPUT_BATCH:-electronic_cities}"
+            BATCH="${INPUT_BATCH:-nyc_edm_angles}"
           fi
 
           if [ "${INPUT_DRY_RUN}" = "true" ]; then

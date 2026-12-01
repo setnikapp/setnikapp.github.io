@@ -14,6 +14,8 @@ import {
   DEFAULT_METROS,
   DEFAULT_SITE_URL,
   DEFAULT_WINDOW_DAYS,
+  ELECTRONIC_GENRES,
+  INDIE_DIY_GENRES,
   METROS,
   PRIORITY_METROS,
   getMetro,
@@ -43,6 +45,8 @@ import { buildRobotsTxt, buildSitemapTxt, buildSitemapXml } from './sitemaps.mjs
 import {
   renderAreaHubPage,
   renderCityGenrePage,
+  renderEdmWeekendHubPage,
+  renderFreeWeekendHubPage,
   renderGenrePage,
   renderGenresIndexPage,
   renderHomePage,
@@ -241,9 +245,11 @@ function buildCollections(routedShows, now) {
     showsByMetro.get(mId).push(s);
   }
 
-  // 1. Tonight & Weekend hubs + date-bucket tags + full per-metro JSON payloads (ordered NYC, LA, Chicago first)
+  // 1. Tonight & Weekend hubs + priority EDM/Free weekend sub-hubs + full per-metro JSON payloads
   const tonightHubs = [];
   const weekendHubs = [];
+  const edmWeekendHubs = [];
+  const freeWeekendHubs = [];
   const homeMetros = [];
   const metroPayloads = new Map();
 
@@ -363,6 +369,44 @@ function buildCollections(routedShows, now) {
       tomorrowShows,
     });
 
+    if (PRIORITY_METROS.includes(metro.id)) {
+      const edmSlug = `${metro.slug}-edm-this-weekend`;
+      const freeSlug = `free-shows-${metro.slug}-this-weekend`;
+      const isEdmShow = (s) => (s.genres || []).some((g) => ELECTRONIC_GENRES.has(g));
+      const edmWeekendShows = wkShows.filter(isEdmShow);
+      const edmUpcomingShows = list.filter((s) => !s.isWeekend && isEdmShow(s));
+      const freeWeekendShows = wkShows.filter((s) => s.price?.isFree === true);
+      const freeUpcomingShows = list.filter((s) => !s.isWeekend && s.price?.isFree === true);
+
+      edmWeekendHubs.push({
+        slug: edmSlug,
+        path: `/${edmSlug}/`,
+        metro,
+        title: `${metro.shortName} EDM Shows This Weekend`,
+        shortTitle: `${metro.shortName} EDM This Weekend`,
+        dateRangeLabel: range.dateRangeLabel,
+        weekendPath: `/${wkSlug}/`,
+        tonightPath: `/${tonightSlug}/`,
+        freeWeekendPath: `/${freeSlug}/`,
+        shows: edmWeekendShows,
+        upcomingShows: edmUpcomingShows,
+      });
+
+      freeWeekendHubs.push({
+        slug: freeSlug,
+        path: `/${freeSlug}/`,
+        metro,
+        title: `Free Shows in ${metro.shortName} This Weekend`,
+        shortTitle: `Free ${metro.shortName} Shows`,
+        dateRangeLabel: range.dateRangeLabel,
+        weekendPath: `/${wkSlug}/`,
+        tonightPath: `/${tonightSlug}/`,
+        edmWeekendPath: `/${edmSlug}/`,
+        shows: freeWeekendShows,
+        upcomingShows: freeUpcomingShows,
+      });
+    }
+
     homeMetros.push({
       id: metro.id,
       slug: metro.slug,
@@ -376,6 +420,8 @@ function buildCollections(routedShows, now) {
   }
   tonightHubs.sort((a, b) => metroRank(a.metro.id) - metroRank(b.metro.id) || b.shows.length - a.shows.length);
   weekendHubs.sort((a, b) => metroRank(a.metro.id) - metroRank(b.metro.id) || b.shows.length - a.shows.length);
+  edmWeekendHubs.sort((a, b) => metroRank(a.metro.id) - metroRank(b.metro.id) || b.shows.length - a.shows.length);
+  freeWeekendHubs.sort((a, b) => metroRank(a.metro.id) - metroRank(b.metro.id) || b.shows.length - a.shows.length);
   homeMetros.sort((a, b) => metroRank(a.id) - metroRank(b.id) || b.totalCount - a.totalCount);
 
   // Initial SSR shows for homepage first paint & crawlers (default metro's This Week, fallback to upcoming)
@@ -563,7 +609,46 @@ function buildCollections(routedShows, now) {
       a.genreName.localeCompare(b.genreName),
   );
 
-  return { tonightHubs, weekendHubs, areaHubs, venues, genres, cityGenreHubs, homeMetros, homeShows, metroPayloads };
+  return {
+    tonightHubs,
+    weekendHubs,
+    edmWeekendHubs,
+    freeWeekendHubs,
+    areaHubs,
+    venues,
+    genres,
+    cityGenreHubs,
+    homeMetros,
+    homeShows,
+    metroPayloads,
+  };
+}
+
+function showHasStaticPreview(show) {
+  if (!show) return false;
+  if (safeWebUrl(show.previewUrl)) return true;
+  return (show.acts || []).some((a) => Boolean(safeWebUrl(a?.previewUrl)) || Boolean(a?.links?.deezerArtistId));
+}
+
+function previewCoverageBucket(list) {
+  const total = list.length;
+  const withPreview = list.filter(showHasStaticPreview).length;
+  const pct = total > 0 ? Math.round((withPreview / total) * 1000) / 10 : 0;
+  return { total, withPreview, pct };
+}
+
+/** Compute static preview / Deezer artist ID coverage overall and across key NYC genre slices. */
+export function computePreviewCoverage(routedShows) {
+  const list = Array.isArray(routedShows) ? routedShows : [];
+  const nycShows = list.filter((s) => s.venue?.metro === 'nyc');
+  const nycEdmShows = nycShows.filter((s) => (s.genres || []).some((g) => ELECTRONIC_GENRES.has(g)));
+  const nycIndieDiyShows = nycShows.filter((s) => (s.genres || []).some((g) => INDIE_DIY_GENRES.has(g)));
+  return {
+    overall: previewCoverageBucket(list),
+    nyc: previewCoverageBucket(nycShows),
+    nycEdm: previewCoverageBucket(nycEdmShows),
+    nycIndieDiy: previewCoverageBucket(nycIndieDiyShows),
+  };
 }
 
 /** Build the complete static site into `outDir`. */
@@ -572,6 +657,8 @@ export async function buildSite({
   staticDir = path.resolve(process.cwd(), 'static'),
   siteUrl: rawSiteUrl = process.env.SITE_URL || DEFAULT_SITE_URL,
   googleSiteVerification = process.env.GOOGLE_SITE_VERIFICATION || '',
+  goatcounterCode = process.env.GOATCOUNTER_CODE || '',
+  newsletterFormAction = process.env.NEWSLETTER_FORM_ACTION || '',
   metros = DEFAULT_METROS,
   windowDays = DEFAULT_WINDOW_DAYS,
   mock = false,
@@ -611,13 +698,28 @@ export async function buildSite({
   }
 
   const routedShows = assignRoutes(dataset.shows);
-  const { tonightHubs, weekendHubs, areaHubs, venues, genres, cityGenreHubs, homeMetros, homeShows, metroPayloads } = buildCollections(routedShows, now);
+  const {
+    tonightHubs,
+    weekendHubs,
+    edmWeekendHubs,
+    freeWeekendHubs,
+    areaHubs,
+    venues,
+    genres,
+    cityGenreHubs,
+    homeMetros,
+    homeShows,
+    metroPayloads,
+  } = buildCollections(routedShows, now);
+  const previewCoverage = computePreviewCoverage(routedShows);
 
   const ctx = {
     siteUrl,
     basePath,
     generatedDate,
     googleSiteVerification: googleSiteVerification.trim(),
+    goatcounterCode: String(goatcounterCode || '').trim().replace(/[^a-zA-Z0-9-]/g, ''),
+    newsletterFormAction: safeWebUrl(newsletterFormAction) || '',
     flags: dataset.flags,
     attribution: dataset.attribution,
     primaryWeekendHub: weekendHubs[0] || null,
@@ -650,7 +752,7 @@ export async function buildSite({
   );
   registerUrl('/', 1.0, 'daily');
 
-  // 2. Weekend & Tonight hub pages
+  // 2. Weekend, Tonight, and Priority EDM/Free Weekend hub pages
   for (const hub of weekendHubs) {
     const relatedAreas = areaHubs.filter((a) => a.metro.id === hub.metro.id);
     writeOut(outDir, path.join(hub.slug, 'index.html'), renderWeekendHubPage(hub, relatedAreas, ctx));
@@ -660,6 +762,16 @@ export async function buildSite({
     const relatedAreas = areaHubs.filter((a) => a.metro.id === hub.metro.id);
     writeOut(outDir, path.join(hub.slug, 'index.html'), renderTonightHubPage(hub, relatedAreas, ctx));
     registerUrl(hub.path, PRIORITY_METROS.includes(hub.metro.id) ? 0.9 : 0.8, 'daily');
+  }
+  for (const hub of edmWeekendHubs) {
+    const relatedAreas = areaHubs.filter((a) => a.metro.id === hub.metro.id);
+    writeOut(outDir, path.join(hub.slug, 'index.html'), renderEdmWeekendHubPage(hub, relatedAreas, ctx));
+    registerUrl(hub.path, 0.9, 'daily');
+  }
+  for (const hub of freeWeekendHubs) {
+    const relatedAreas = areaHubs.filter((a) => a.metro.id === hub.metro.id);
+    writeOut(outDir, path.join(hub.slug, 'index.html'), renderFreeWeekendHubPage(hub, relatedAreas, ctx));
+    registerUrl(hub.path, 0.9, 'daily');
   }
 
   // 3. City / Borough / Neighborhood hub pages
@@ -741,11 +853,14 @@ export async function buildSite({
     skippedSchemaCount,
     tonightHubCount: tonightHubs.length,
     weekendHubCount: weekendHubs.length,
+    edmWeekendHubCount: edmWeekendHubs.length,
+    freeWeekendHubCount: freeWeekendHubs.length,
     areaHubCount: areaHubs.length,
     venueCount: venues.length,
     genreCount: genres.length,
     cityGenreHubCount: cityGenreHubs.length,
     totalUrlsInSitemap: sitemapEntries.length,
+    previewCoverage,
     warnings: dataset.warnings,
     flags: dataset.flags,
   };
@@ -753,7 +868,15 @@ export async function buildSite({
   log.info?.(
     `[setnik-web] Built ${summary.totalUrlsInSitemap} pages into ${outDir} ` +
     `(${summary.totalShows} shows: ${summary.musicEventSchemaCount} with MusicEvent JSON-LD, ${summary.skippedSchemaCount} without street address; ` +
-    `${summary.tonightHubCount} tonight hubs, ${summary.weekendHubCount} weekend hubs, ${summary.areaHubCount} area hubs, ${summary.venueCount} venues, ${summary.genreCount} genres, ${summary.cityGenreHubCount} city×genre hubs).`,
+    `${summary.tonightHubCount} tonight hubs, ${summary.weekendHubCount} weekend hubs, ${summary.edmWeekendHubCount} EDM weekend hubs, ${summary.freeWeekendHubCount} free weekend hubs, ` +
+    `${summary.areaHubCount} area hubs, ${summary.venueCount} venues, ${summary.genreCount} genres, ${summary.cityGenreHubCount} city×genre hubs).`,
+  );
+  log.info?.(
+    `[setnik-web] Preview coverage (static previewUrl or deezerArtistId): ` +
+    `overall ${previewCoverage.overall.withPreview}/${previewCoverage.overall.total} (${previewCoverage.overall.pct}%), ` +
+    `NYC ${previewCoverage.nyc.withPreview}/${previewCoverage.nyc.total} (${previewCoverage.nyc.pct}%), ` +
+    `NYC EDM ${previewCoverage.nycEdm.withPreview}/${previewCoverage.nycEdm.total} (${previewCoverage.nycEdm.pct}%), ` +
+    `NYC Indie/DIY ${previewCoverage.nycIndieDiy.withPreview}/${previewCoverage.nycIndieDiy.total} (${previewCoverage.nycIndieDiy.pct}%).`,
   );
 
   return summary;

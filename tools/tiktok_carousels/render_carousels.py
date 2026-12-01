@@ -229,12 +229,18 @@ def build_tiktok_copy(
         effective_city = str(genre.get("city_label") or city_label)
         item_city_short = effective_city.split("/")[0].strip() if "/" in effective_city else effective_city.strip()
 
+    custom_title = str(genre.get("caption_title") or "").strip()
+    custom_lead = str(genre.get("caption_lead") or "").strip()
+
     if display_name.lower().startswith(item_city_short.lower()):
-        heading = f"{display_name} Shows This Weekend"
-        lead_prefix = f"{display_name} shows this weekend"
+        default_heading = f"{display_name} Shows This Weekend"
+        default_lead_prefix = f"{display_name} shows this weekend"
     else:
-        heading = f"{item_city_short} {display_name} Shows This Weekend"
-        lead_prefix = f"{item_city_short} {display_name} shows this weekend"
+        default_heading = f"{item_city_short} {display_name} Shows This Weekend"
+        default_lead_prefix = f"{item_city_short} {display_name} shows this weekend"
+
+    heading = custom_title or default_heading
+    lead_prefix = custom_lead or default_lead_prefix
 
     title = truncate_utf16(heading, MAX_TITLE_UTF16)
     lead = f"{lead_prefix} ({weekend_range})." if weekend_range else f"{lead_prefix}."

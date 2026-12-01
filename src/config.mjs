@@ -123,6 +123,13 @@ export const GENRE_GROUPS = [
 export const ALL_GENRES = GENRE_GROUPS.flatMap((g) => g.genres);
 export const ALLOWED_GENRES_SET = new Set(ALL_GENRES);
 
+/** Genre clusters used for EDM weekend sub-hubs and preview-coverage reporting. */
+export const ELECTRONIC_GENRES = new Set(['Electronic', 'Darkwave', 'Industrial']);
+export const INDIE_DIY_GENRES = new Set([
+  'Indie Rock', 'Punk', 'Post-Punk', 'Garage', 'Shoegaze',
+  'Noise Rock', 'Hardcore', 'Emo', 'Screamo', 'Psych',
+]);
+
 /** Normalize a site URL (no trailing slash) and derive its basePath ('' or '/repo'). */
 export function parseSiteUrl(rawUrl) {
   const cleaned = (rawUrl || DEFAULT_SITE_URL).trim().replace(/\/+$/, '');

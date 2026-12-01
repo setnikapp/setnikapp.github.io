@@ -88,6 +88,39 @@ class TestGenresConfigAndWorkflow(unittest.TestCase):
             self.assertIn(c["metro_id"], canonical_metros)
             self.assertIn(c["filter_label"], canonical_genres)
 
+        nyc_edm_angles = cfg.get("nyc_edm_angles", [])
+        self.assertEqual(
+            [a["slug"] for a in nyc_edm_angles],
+            [
+                "nyc-edm-brooklyn-month",
+                "nyc-edm-early-start",
+                "nyc-edm-late-night",
+                "nyc-edm-top3-month",
+            ],
+        )
+        for a in nyc_edm_angles:
+            self.assertNotIn(a["slug"], seen_slugs)
+            seen_slugs.add(a["slug"])
+            self.assertIn(a["metro_id"], canonical_metros)
+            self.assertIn(a["filter_label"], canonical_genres)
+            self.assertTrue(a.get("caption_title"))
+            self.assertTrue(a.get("caption_lead"))
+
+        # Verify build_tiktok_copy honors custom caption_title & caption_lead
+        title, desc, tags, _ = render_carousels.build_tiktok_copy(
+            {
+                **nyc_edm_angles[0],
+                "kind": "roundup",
+                "hashtags": ["#brooklyn", "#rave", "#edm", "#concerts", "#livemusic"],
+                "shows": [{"headliner": "Four Tet"}],
+            },
+            "Tue, Dec 1 – Wed, Dec 30",
+            "NYC / NJ",
+        )
+        self.assertEqual(title, "Brooklyn EDM Shows This Month")
+        self.assertIn("Brooklyn EDM shows coming up this month (Tue, Dec 1 – Wed, Dec 30).", desc)
+        self.assertEqual(len(tags), 5)
+
     def test_workflow_yaml_valid_zero_artifacts_and_sha_pinned(self) -> None:
         raw = WORKFLOW_PATH.read_text(encoding="utf-8")
         self.assertNotIn(
@@ -102,12 +135,13 @@ class TestGenresConfigAndWorkflow(unittest.TestCase):
         triggers = parsed.get("on", parsed.get(True))
         self.assertIsInstance(triggers, dict)
         crons = [entry["cron"] for entry in triggers["schedule"]]
-        self.assertEqual(crons, ["0 19 * * 3", "0 19 * * 4", "0 19 * * 5"])
+        self.assertEqual(crons, ["0 19 * * 1", "0 19 * * 3", "0 19 * * 4", "0 19 * * 5"])
         dispatch_inputs = triggers["workflow_dispatch"]["inputs"]
         self.assertEqual(
             dispatch_inputs["batch"]["options"],
-            ["electronic_cities", "electronic_spotlights", "nyc_genres"],
+            ["nyc_edm_angles", "electronic_cities", "electronic_spotlights", "nyc_genres"],
         )
+        self.assertEqual(dispatch_inputs["batch"]["default"], "nyc_edm_angles")
         self.assertIn("dry_run", dispatch_inputs)
         self.assertIn("use_mock", dispatch_inputs)
 

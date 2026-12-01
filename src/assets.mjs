@@ -1450,6 +1450,104 @@ body.has-android-bar {
   background: rgba(255, 255, 255, 0.1);
 }
 
+/* iOS sticky early-access bar (mirrors Android sticky bar) */
+body.has-ios-bar {
+  padding-bottom: 74px;
+}
+
+.ios-sticky-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 60;
+  background: var(--text);
+  color: var(--bg);
+  border-top: 1px solid #2A2A2A;
+  padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -4px 18px rgba(20, 20, 20, 0.22);
+}
+
+.ios-sticky-bar[hidden] {
+  display: none;
+}
+
+/* Thursday weekend picks + iPhone early-access email capture card */
+.waitlist-card {
+  margin: 30px 0 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: clamp(20px, 3.2vw, 28px);
+}
+
+.waitlist-card h2 {
+  margin: 2px 0 6px;
+}
+
+.waitlist-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.94rem;
+  max-width: 62ch;
+}
+
+.waitlist-form {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+
+.waitlist-input {
+  flex: 1 1 240px;
+  min-width: 0;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  padding: 10px 13px;
+}
+
+.waitlist-input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-color: var(--accent);
+}
+
+.waitlist-submit {
+  appearance: none;
+  background: var(--accent);
+  color: var(--accent-text);
+  border: 0;
+  border-radius: 8px;
+  font-family: var(--font-body);
+  font-size: 0.92rem;
+  font-weight: 700;
+  padding: 10px 18px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.12s ease;
+}
+
+.waitlist-submit:hover {
+  background: var(--accent-hover);
+}
+
+.waitlist-status {
+  margin-top: 10px !important;
+  font-size: 0.86rem !important;
+  color: var(--good) !important;
+  font-weight: 600;
+}
+
+.waitlist-status[hidden] {
+  display: none;
+}
+
 /* Responsive */
 @media (max-width: 820px) {
   .hero-grid,
@@ -2148,18 +2246,52 @@ export function buildPlayerJs() {
     syncExplorer(true, false);
   }
 
-  // Android-only dismissible sticky app-download bar
-  var androidBar = document.querySelector('[data-android-bar]');
-  if (androidBar) {
-    var ua = (navigator.userAgent || '');
-    var previewParam = (window.location.search || '').indexOf('preview_android_bar=1') !== -1;
-    var isAndroid = /Android/i.test(ua) || previewParam;
-    var dismissed = false;
+  // Cookieless funnel event tracking (GoatCounter + CustomEvent 'setnik:track')
+  function trackEvent(name, detail) {
+    var cleanName = String(name || '').trim();
+    var cleanDetail = String(detail || cleanName);
+    if (!cleanName) return;
     try {
-      dismissed = sessionStorage.getItem('setnik_android_bar_dismissed') === '1';
+      if (window.goatcounter && typeof window.goatcounter.count === 'function') {
+        window.goatcounter.count({
+          path: '/event/' + cleanName,
+          title: cleanDetail,
+          event: true
+        });
+      }
+    } catch (_) {}
+    try {
+      if (typeof CustomEvent === 'function' && document.dispatchEvent) {
+        document.dispatchEvent(new CustomEvent('setnik:track', {
+          detail: { name: cleanName, detail: cleanDetail }
+        }));
+      }
+    } catch (_) {}
+  }
+
+  // Platform detection (Android + iOS including iPadOS MacIntel touch + preview overrides)
+  var ua = (navigator.userAgent || '');
+  var pageSearch = (window.location && window.location.search) || '';
+  var pageBasePath = (document.body && document.body.getAttribute ? (document.body.getAttribute('data-base-path') || '') : '');
+  var isIos = /iPhone|iPad|iPod/i.test(ua) ||
+    (/MacIntel/i.test(navigator.platform || '') && Number(navigator.maxTouchPoints || 0) > 1) ||
+    pageSearch.indexOf('preview_ios=1') !== -1;
+  var isAndroid = !isIos && (/Android/i.test(ua) || pageSearch.indexOf('preview_android_bar=1') !== -1);
+  var waitlistHref = (typeof document.getElementById === 'function' && document.getElementById('weekend-picks'))
+    ? '#weekend-picks'
+    : (pageBasePath + '/#weekend-picks');
+
+  // Dismissible sticky bars (Android download bar + iOS early-access bar)
+  var androidBar = document.querySelector('[data-android-bar]');
+  var iosBar = document.querySelector('[data-ios-bar]');
+
+  if (androidBar) {
+    var androidDismissed = false;
+    try {
+      androidDismissed = sessionStorage.getItem('setnik_android_bar_dismissed') === '1';
     } catch (_) {}
 
-    if (isAndroid && !dismissed) {
+    if (isAndroid && !androidDismissed) {
       androidBar.hidden = false;
       document.body.classList.add('has-android-bar');
     }
@@ -2175,6 +2307,130 @@ export function buildPlayerJs() {
       });
     }
   }
+
+  if (iosBar) {
+    var iosBarCta = iosBar.querySelector('[data-ios-bar-cta]');
+    if (iosBarCta) iosBarCta.href = waitlistHref;
+
+    var iosDismissed = false;
+    try {
+      iosDismissed = sessionStorage.getItem('setnik_ios_bar_dismissed') === '1';
+    } catch (_) {}
+
+    if (isIos && !iosDismissed) {
+      iosBar.hidden = false;
+      document.body.classList.add('has-ios-bar');
+    }
+
+    var closeIosBtn = iosBar.querySelector('[data-ios-bar-close]');
+    if (closeIosBtn) {
+      closeIosBtn.addEventListener('click', function () {
+        iosBar.hidden = true;
+        document.body.classList.remove('has-ios-bar');
+        try {
+          sessionStorage.setItem('setnik_ios_bar_dismissed', '1');
+        } catch (_) {}
+      });
+    }
+  }
+
+  // On iOS, swap Google Play CTAs to the #weekend-picks waitlist / Thursday picks section
+  if (isIos) {
+    document.querySelectorAll('[data-platform-cta]').forEach(function (cta) {
+      var kind = cta.getAttribute('data-platform-cta') || '';
+      cta.href = waitlistHref;
+      cta.removeAttribute('target');
+      if (kind === 'badge') {
+        cta.setAttribute('aria-label', 'Join Setnik iPhone waitlist and Thursday picks');
+        var sub = cta.querySelector('.play-badge-sub');
+        var main = cta.querySelector('.play-badge-main');
+        if (sub) sub.textContent = 'COMING TO IOS';
+        if (main) main.textContent = 'iPhone Waitlist';
+      } else {
+        cta.textContent = 'Get Thursday Picks + iPhone Early Access';
+      }
+    });
+    document.querySelectorAll('[data-cta-kicker]').forEach(function (el) {
+      el.textContent = 'iPhone Coming Soon · Thursday Picks';
+    });
+  }
+
+  function showStickyNudge(titleText, subText) {
+    if (isAndroid && androidBar) {
+      var aTitle = androidBar.querySelector('[data-android-bar-title]');
+      var aSub = androidBar.querySelector('[data-android-bar-sub]');
+      if (aTitle && titleText) aTitle.textContent = titleText;
+      if (aSub && subText) aSub.textContent = subText;
+      androidBar.hidden = false;
+      document.body.classList.add('has-android-bar');
+      return;
+    }
+    if (isIos && iosBar) {
+      var iTitle = iosBar.querySelector('[data-ios-bar-title]');
+      var iSub = iosBar.querySelector('[data-ios-bar-sub]');
+      if (iTitle && titleText) iTitle.textContent = titleText;
+      if (iSub && subText) iSub.textContent = subText;
+      iosBar.hidden = false;
+      document.body.classList.add('has-ios-bar');
+    }
+  }
+
+  var sessionPreviewCount = 0;
+  function recordPreviewPlay(detail) {
+    sessionPreviewCount += 1;
+    trackEvent('preview_play', detail);
+    if (sessionPreviewCount === 3) {
+      if (isIos) {
+        showStickyNudge('Enjoying the 30s previews?', 'Get Thursday picks + iPhone early access');
+      } else {
+        showStickyNudge('Like sampling shows fast?', 'Swipe full local bills with auto-play on Setnik');
+      }
+    }
+  }
+
+  // Track Thursday picks / iPhone waitlist email signups (with mailto fallback when unconfigured)
+  document.querySelectorAll('[data-waitlist-form]').forEach(function (form) {
+    form.addEventListener('submit', function (e) {
+      var slug = form.getAttribute('data-page-slug') || 'waitlist';
+      var metroLabel = form.getAttribute('data-metro-label') || 'NYC';
+      var supportEmail = form.getAttribute('data-support-email') || 'setnik.app@gmail.com';
+      var input = form.querySelector('input[type="email"]');
+      var email = input ? String(input.value || '').trim() : '';
+      var card = form.closest ? form.closest('.waitlist-card') : null;
+      var statusEl = card ? card.querySelector('[data-waitlist-status]') : null;
+
+      trackEvent('email_signup', slug);
+
+      var action = form.getAttribute('action') || '';
+      if (!action) {
+        e.preventDefault();
+        var subject = 'Setnik Thursday ' + metroLabel + ' Picks + iPhone Early Access';
+        var body = 'Please add me to Setnik Thursday ' + metroLabel + ' weekend picks and the iOS early access list.' +
+          (email ? '\\nEmail: ' + email : '') +
+          '\\nSource: ' + slug;
+        var mailto = 'mailto:' + encodeURIComponent(supportEmail) +
+          '?subject=' + encodeURIComponent(subject) +
+          '&body=' + encodeURIComponent(body);
+        if (statusEl) {
+          statusEl.textContent = '';
+          statusEl.appendChild(document.createTextNode('Opening your email app to confirm — or '));
+          var link = document.createElement('a');
+          link.href = mailto;
+          link.textContent = 'click here to send your signup';
+          statusEl.appendChild(link);
+          statusEl.appendChild(document.createTextNode('.'));
+          statusEl.hidden = false;
+        }
+        try { window.location.href = mailto; } catch (_) {}
+        return;
+      }
+
+      if (statusEl) {
+        statusEl.textContent = 'You’re in! Check your inbox to confirm Thursday ' + metroLabel + ' picks & iPhone early access.';
+        statusEl.hidden = false;
+      }
+    });
+  });
 
   // Progressive Deezer 30-second preview lookup via JSONP (mirrors the Setnik app's src/lib/deezer.ts).
   // Used only when an act has no static previewUrl baked into the page and deezer_enabled is ON.
@@ -2265,8 +2521,12 @@ export function buildPlayerJs() {
 
       if (audio && audio.src) {
         audio.hidden = false;
-        if (audio.paused) audio.play().catch(function () {});
-        else audio.pause();
+        if (audio.paused) {
+          audio.play().catch(function () {});
+          recordPreviewPlay(actName || 'leaf-preview');
+        } else {
+          audio.pause();
+        }
         return;
       }
 
@@ -2285,6 +2545,7 @@ export function buildPlayerJs() {
           audio.hidden = false;
           audio.play().catch(function () {});
         }
+        recordPreviewPlay(actName || found.artist || 'leaf-preview');
         btn.disabled = false;
         btn.textContent = 'Playing preview';
         if (status) status.textContent = '30s clip: “' + found.title + '” by ' + found.artist + ' (via Deezer)';
@@ -2314,9 +2575,14 @@ export function buildPlayerJs() {
     if (prefixText) fb.appendChild(document.createTextNode(prefixText + ' '));
     if (linkText) {
       var a = document.createElement('a');
-      a.href = buildPlayCtaUrl(campaign);
-      a.rel = 'noopener';
-      a.textContent = linkText;
+      if (isIos) {
+        a.href = waitlistHref;
+        a.textContent = 'Get Thursday picks + iPhone early access →';
+      } else {
+        a.href = buildPlayCtaUrl(campaign);
+        a.rel = 'noopener';
+        a.textContent = linkText;
+      }
       fb.appendChild(a);
     }
     fb.hidden = false;
@@ -2389,6 +2655,11 @@ export function buildPlayerJs() {
   }
 
   document.addEventListener('click', async function (e) {
+    var playLink = e.target && e.target.closest ? e.target.closest('a[href*="play.google.com/store/apps/details"]') : null;
+    if (playLink) {
+      trackEvent('app_cta_click', playLink.id || playLink.getAttribute('href') || 'play');
+    }
+
     var prevBtn = e.target && e.target.closest ? e.target.closest('[data-row-preview]') : null;
     if (prevBtn) {
       var card = prevBtn.closest('.show-card');
@@ -2455,6 +2726,7 @@ export function buildPlayerJs() {
         prevBtn.classList.add('is-playing');
         prevBtn.textContent = '■ Stop';
         await rowAudio.play();
+        recordPreviewPlay(slug || actName || 'row-preview');
 
         var label = found.title
           ? 'Playing “' + found.title + '” by ' + found.artist + ' (30s) ·'
@@ -2490,6 +2762,12 @@ export function buildPlayerJs() {
         showPath: saveBtn.getAttribute('data-show-path') || '',
         slug: saveSlug,
       });
+      trackEvent('save', saveSlug);
+      if (isIos) {
+        showStickyNudge('Saved to your calendar!', 'Get Thursday picks + iPhone early access');
+      } else {
+        showStickyNudge('Saved to your calendar!', 'Get one-tap saves & auto-playing previews in Setnik');
+      }
       saveBtn.classList.add('is-saved');
       saveBtn.textContent = '✓ Saved';
       setRowFeedback(

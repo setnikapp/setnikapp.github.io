@@ -161,6 +161,25 @@
       var cleanShow = String(rawShow).replace(/[^A-Za-z0-9_.:-]/g, '').slice(0, 128);
       var cleanMetro = String(rawMetro).replace(/[^A-Za-z0-9_-]/g, '').toLowerCase().slice(0, 24);
 
+      var METRO_SLUGS = {
+        nyc: 'nyc',
+        la: 'la',
+        chi: 'chicago',
+        sf: 'sf-bay-area',
+        tor: 'toronto',
+        mtl: 'montreal',
+        van: 'vancouver',
+        bos: 'boston',
+        dc: 'washington-dc',
+        phl: 'philadelphia',
+        atl: 'atlanta',
+        mia: 'miami',
+        sea: 'seattle',
+        aus: 'austin',
+        nash: 'nashville',
+        den: 'denver',
+      };
+
       var out = typeof URLSearchParams !== 'undefined' ? new URLSearchParams() : null;
       if (out) {
         if (cleanShow) out.set('show', cleanShow);
@@ -174,22 +193,72 @@
         '#Intent;scheme=setnik;package=com.setnik.app;S.browser_fallback_url=' +
         encodeURIComponent(PLAY_URL) + ';end';
 
-      var isAndroid = /android/i.test(navigator.userAgent || '');
+      var metroSlug = cleanMetro && Object.prototype.hasOwnProperty.call(METRO_SLUGS, cleanMetro)
+        ? METRO_SLUGS[cleanMetro]
+        : '';
+      var webUrl = metroSlug ? '/' + metroSlug + '-shows-this-weekend/' : '/';
+
+      var ua = (navigator && navigator.userAgent) || '';
+      var previewIos = params ? params.get('preview_ios') === '1' : false;
+      var isAndroid = !previewIos && /android/i.test(ua);
+      var isIos =
+        previewIos ||
+        /iPhone|iPad|iPod/i.test(ua) ||
+        (navigator && navigator.platform === 'MacIntel' && Number(navigator.maxTouchPoints || 0) > 1);
 
       var openBtn = document.getElementById('open-app-btn');
       var playBtn = document.getElementById('play-store-btn');
+      var webLink = document.getElementById('browse-web-link');
       var statusEl = document.getElementById('open-status');
 
-      if (openBtn) openBtn.href = isAndroid ? intentUrl : appUrl;
-      if (playBtn) playBtn.href = PLAY_URL;
+      function trackOpenFallback(platformLabel) {
+        var detail = platformLabel + (cleanMetro ? ':' + cleanMetro : '');
+        try {
+          if (window.goatcounter && typeof window.goatcounter.count === 'function') {
+            window.goatcounter.count({
+              path: '/event/open_fallback',
+              title: detail,
+              event: true,
+            });
+          }
+        } catch (_) {}
+        try {
+          if (typeof CustomEvent === 'function' && document && typeof document.dispatchEvent === 'function') {
+            document.dispatchEvent(new CustomEvent('setnik:track', {
+              detail: { name: 'open_fallback', detail: detail },
+            }));
+          }
+        } catch (_) {}
+      }
+
+      if (webLink) webLink.href = webUrl;
 
       if (isAndroid) {
+        if (openBtn) openBtn.href = intentUrl;
+        if (playBtn) playBtn.href = PLAY_URL;
         if (statusEl) statusEl.textContent = 'Redirecting to Setnik on Android…';
         try {
           window.location.replace(intentUrl);
         } catch (_) {
           window.location.href = intentUrl;
         }
+      } else if (isIos) {
+        if (openBtn) {
+          openBtn.href = webUrl;
+          openBtn.textContent = 'Browse Shows on Web (30s Previews)';
+        }
+        if (playBtn) {
+          playBtn.href = '/#weekend-picks';
+          playBtn.textContent = 'iPhone App Waitlist + Thursday Picks';
+        }
+        if (statusEl) {
+          statusEl.textContent = 'Setnik for iPhone is coming soon — preview shows on web or join the waitlist.';
+        }
+        trackOpenFallback('ios');
+      } else {
+        if (openBtn) openBtn.href = appUrl;
+        if (playBtn) playBtn.href = PLAY_URL;
+        trackOpenFallback('desktop');
       }
     })();
   </script>

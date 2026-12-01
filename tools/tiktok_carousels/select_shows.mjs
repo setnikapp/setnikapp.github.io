@@ -1,15 +1,16 @@
 #!/usr/bin/env node
 /**
- * Select upcoming weekend shows for Setnik's staggered weekly TikTok batches:
+ * Select upcoming shows for Setnik's staggered weekly TikTok batches:
+ *   - nyc_edm_angles        (Mon): 4 NYC EDM monthly framings (Brooklyn, Early Start, Late-Night, Top 3)
  *   - nyc_genres            (Wed): Non-electronic NYC genre roundups (Rock, Punk, Indie, Metal)
- *   - electronic_cities     (Thu): Multi-city Electronic roundups (NYC, LA, Chicago, Austin, Montréal)
- *   - electronic_spotlights (Fri): Top 2 NYC Electronic artist spotlights ranked by Deezer fan count
+ *   - electronic_cities     (Thu): Multi-city EDM roundups (NYC, LA, Chicago, Austin, Montréal)
+ *   - electronic_spotlights (Fri): Top 2 NYC EDM artist spotlights ranked by Deezer fan count
  *
  * Reuses Setnik Web's live data pipeline (src/fetch.mjs), mock dataset
  * (data/sample-shows.mjs), and wall-clock/formatting helpers (src/html.mjs).
  *
  * Usage:
- *   node tools/tiktok_carousels/select_shows.mjs [--batch electronic_cities|electronic_spotlights|nyc_genres] [--date YYYY-MM-DD] [--mock] [--skip-deezer] [--config path] [--out path]
+ *   node tools/tiktok_carousels/select_shows.mjs [--batch nyc_edm_angles|electronic_cities|electronic_spotlights|nyc_genres] [--date YYYY-MM-DD] [--mock] [--skip-deezer] [--config path] [--out path]
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -41,7 +42,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
 const DEFAULT_CONFIG_PATH = path.join(__dirname, 'genres_config.json');
-const VALID_BATCHES = new Set(['nyc_genres', 'electronic_cities', 'electronic_spotlights']);
+const VALID_BATCHES = new Set(['nyc_edm_angles', 'nyc_genres', 'electronic_cities', 'electronic_spotlights']);
 const DEEZER_TIMEOUT_MS = 5000;
 
 const BROOKLYN_NEIGHBORHOODS = [
@@ -639,8 +640,197 @@ export async function selectElectronicSpotlights(
 }
 
 /**
+ * Monday batch: Select 4 NYC EDM monthly framings over a 30-day lookahead window:
+ *   - brooklyn:  Brooklyn EDM shows ranked by Deezer fan count then flyer/date
+ *   - early:     NYC EDM shows starting 12:00–21:59 (excluding timeTba)
+ *   - late:      NYC EDM shows starting 22:00–04:59 (excluding timeTba)
+ *   - top_picks: Top N NYC EDM shows of the month ranked by Deezer fan count then flyer/date
+ */
+export async function selectNycEdmAngles(
+  shows,
+  config,
+  runDate,
+  { skipDeezer = false, fanLookupFn = lookupDeezerFans } = {},
+) {
+  const defaultMetro = config.metro_id || 'nyc';
+  const defaultCards = Number(config.cards_per_genre ?? 4);
+  const defaultMinCards = Number(config.min_cards_per_genre ?? 2);
+  const monthStart = runDate;
+  const monthEnd = addDaysYmd(runDate, 29);
+  const monthRange = formatWeekendRange(monthStart, monthEnd);
+  const monthBanner = `THIS MONTH · ${formatMonthShort(monthStart)} ${formatDayNum(monthStart)} – ${formatMonthShort(monthEnd)} ${formatDayNum(monthEnd)}`.toUpperCase();
+
+  const windowShows = filterWeekendShowsForMetro(shows, defaultMetro, monthStart, monthEnd);
+
+  // Shared Deezer fan cache across angles in this run
+  const fanCache = new Map();
+  async function scoreShow(show) {
+    const headliner = headlinerName(show);
+    const cleaned = cleanArtistNameForLookup(headliner);
+    const headlinerNorm = normKeyPart(cleaned || headliner);
+    const isGeneric = !cleaned || GENERIC_HEADLINERS.has(cleaned.toLowerCase());
+    const sortedActs = [...(show.acts || [])].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+    const headAct = sortedActs[0] || null;
+    const deezerArtistId = headAct?.links?.deezerArtistId ?? null;
+    const cacheKey = deezerArtistId ? `id:${deezerArtistId}` : `name:${headlinerNorm}`;
+
+    let fans = 0;
+    if (typeof show.mockDeezerFans === 'number' && Number.isFinite(show.mockDeezerFans)) {
+      fans = show.mockDeezerFans;
+    } else if (!skipDeezer && !isGeneric) {
+      if (fanCache.has(cacheKey)) {
+        fans = fanCache.get(cacheKey);
+      } else {
+        fans = await fanLookupFn(headliner, { deezerArtistId });
+        fanCache.set(cacheKey, fans);
+      }
+    }
+
+    return {
+      show,
+      headliner,
+      headlinerNorm,
+      isGeneric,
+      fans,
+      hasImage: Boolean(Array.isArray(show.flyerImages) && show.flyerImages[0]),
+      startsMs: new Date(show.startsAt).getTime(),
+    };
+  }
+
+  const selectedGenres = [];
+  const skippedGenres = [];
+
+  for (const angleCfg of config.nyc_edm_angles || []) {
+    const metroId = angleCfg.metro_id || defaultMetro;
+    const targetLabel = String(angleCfg.filter_label || 'Electronic').toLowerCase();
+    const mode = String(angleCfg.mode || 'top_picks').toLowerCase();
+    const desiredCards = Number(angleCfg.cards ?? defaultCards);
+    const minCards = Number(angleCfg.min_cards ?? defaultMinCards);
+
+    const metroWindow = metroId === defaultMetro
+      ? windowShows
+      : filterWeekendShowsForMetro(shows, metroId, monthStart, monthEnd);
+
+    const electronic = metroWindow.filter((s) =>
+      (s.genres || []).some((g) => String(g).toLowerCase() === targetLabel),
+    );
+
+    const filtered = electronic.filter((s) => {
+      const wall = parseWallClock(s.startsAt);
+      if (mode === 'brooklyn') {
+        return isBrooklynShow(s);
+      }
+      if (mode === 'early') {
+        if (s.timeTba || !wall) return false;
+        return wall.hour >= 12 && wall.hour <= 21;
+      }
+      if (mode === 'late') {
+        if (s.timeTba || !wall) return false;
+        return wall.hour >= 22 || wall.hour < 5;
+      }
+      // top_picks or any other mode
+      return true;
+    });
+
+    const rankByPopularity = mode === 'top_picks' || mode === 'brooklyn';
+    const scored = [];
+    for (const s of filtered) {
+      if (rankByPopularity) {
+        const entry = await scoreShow(s);
+        if (mode === 'top_picks' && entry.isGeneric) continue;
+        scored.push(entry);
+      } else {
+        const headliner = headlinerName(s);
+        const cleaned = cleanArtistNameForLookup(headliner);
+        scored.push({
+          show: s,
+          headliner,
+          headlinerNorm: normKeyPart(cleaned || headliner),
+          isGeneric: !cleaned || GENERIC_HEADLINERS.has(cleaned.toLowerCase()),
+          fans: typeof s.mockDeezerFans === 'number' && Number.isFinite(s.mockDeezerFans) ? s.mockDeezerFans : null,
+          hasImage: Boolean(Array.isArray(s.flyerImages) && s.flyerImages[0]),
+          startsMs: new Date(s.startsAt).getTime(),
+        });
+      }
+    }
+
+    if (rankByPopularity) {
+      scored.sort((a, b) => {
+        if (b.fans !== a.fans) return b.fans - a.fans;
+        if (a.hasImage !== b.hasImage) return a.hasImage ? -1 : 1;
+        return a.startsMs - b.startsMs;
+      });
+    } else {
+      scored.sort((a, b) => {
+        if (a.startsMs !== b.startsMs) return a.startsMs - b.startsMs;
+        if (a.hasImage !== b.hasImage) return a.hasImage ? -1 : 1;
+        return (a.show.venue?.name || '').localeCompare(b.show.venue?.name || '');
+      });
+    }
+
+    // Deduplicate headliners per carousel
+    const picked = [];
+    const seenArtists = new Set();
+    for (const cand of scored) {
+      const dedupeKey = cand.headlinerNorm || cand.show.id;
+      if (seenArtists.has(dedupeKey)) continue;
+      seenArtists.add(dedupeKey);
+      picked.push(cand);
+      if (picked.length >= desiredCards) break;
+    }
+
+    if (picked.length < minCards) {
+      skippedGenres.push({
+        slug: angleCfg.slug,
+        display_name: angleCfg.display_name,
+        found: picked.length,
+        required: minCards,
+      });
+      continue;
+    }
+
+    const pickedShows = picked.map((p) => p.show);
+    const hashtags = buildElectronicHashtags(metroId, pickedShows, config, angleCfg.city_hashtag || '#nyc');
+
+    selectedGenres.push({
+      kind: 'roundup',
+      mode,
+      slug: angleCfg.slug,
+      metro_id: metroId,
+      city_label: angleCfg.city_label || config.city_label || 'NYC / NJ',
+      city_short: angleCfg.city_short || 'NYC',
+      deck_city_label: angleCfg.deck_city_label || config.deck_city_label || 'New York · 25 mi',
+      display_name: angleCfg.display_name,
+      filter_label: angleCfg.filter_label || 'Electronic',
+      cover_title: angleCfg.cover_title,
+      ...(angleCfg.caption_title ? { caption_title: angleCfg.caption_title } : {}),
+      ...(angleCfg.caption_lead ? { caption_lead: angleCfg.caption_lead } : {}),
+      accent_color: angleCfg.accent_color || '#E4574E',
+      hashtags,
+      shows: picked.map((p) =>
+        serializeShow(p.show, runDate, rankByPopularity ? { deezerFans: p.fans } : {}),
+      ),
+    });
+  }
+
+  return {
+    batch: 'nyc_edm_angles',
+    run_date: runDate,
+    metro_id: defaultMetro,
+    city_label: config.city_label || 'NYC / NJ',
+    weekend_start: monthStart,
+    weekend_end: monthEnd,
+    weekend_range: monthRange,
+    weekend_banner: monthBanner,
+    total_weekend_shows: windowShows.length,
+    genres: selectedGenres,
+    skipped_genres: skippedGenres,
+  };
+}
+
+/**
  * Supplementary mock Electronic shows (used ONLY when `--mock` is passed to this CLI)
- * so all 3 batches (including multi-city Electronic & Deezer-ranked NYC Spotlights)
+ * so all 4 batches (including NYC EDM monthly angles, multi-city EDM & Deezer-ranked NYC Spotlights)
  * can be exercised end-to-end offline without modifying `data/sample-shows.mjs`.
  */
 function buildMockElectronicShows(runDate) {
@@ -750,6 +940,71 @@ function buildMockElectronicShows(runDate) {
       priceMin: 20,
       priceMax: 25,
       mockDeezerFans: 64000,
+    }),
+    // Post-weekend NYC Electronic shows (days +6..+14) for 30-day nyc_edm_angles mock testing
+    mk({
+      id: 'mock-nyc-elec-5',
+      metro: 'nyc',
+      tz: 'America/New_York',
+      day: addDaysYmd(fri, 6),
+      time: '18:00',
+      venueName: 'The Brooklyn Mirage',
+      neighborhood: 'East Williamsburg',
+      area: 'Brooklyn',
+      city: 'Brooklyn, NY',
+      headliner: 'Bonobo',
+      supports: ['TSHA'],
+      priceMin: 45,
+      priceMax: 65,
+      mockDeezerFans: 245000,
+    }),
+    mk({
+      id: 'mock-nyc-elec-6',
+      metro: 'nyc',
+      tz: 'America/New_York',
+      day: addDaysYmd(fri, 8),
+      time: '19:30',
+      venueName: 'Knockdown Center',
+      neighborhood: 'Maspeth',
+      area: 'Queens',
+      city: 'Maspeth, NY',
+      headliner: 'Caribou',
+      supports: ['Yunè Pinku'],
+      priceMin: 38,
+      priceMax: 48,
+      mockDeezerFans: 190000,
+    }),
+    mk({
+      id: 'mock-nyc-elec-7',
+      metro: 'nyc',
+      tz: 'America/New_York',
+      day: addDaysYmd(fri, 12),
+      time: '16:00',
+      venueName: 'Superior Ingredients Rooftop',
+      neighborhood: 'Williamsburg',
+      area: 'Brooklyn',
+      city: 'Brooklyn, NY',
+      headliner: 'Bicep',
+      supports: ['Ross From Friends'],
+      priceMin: 40,
+      priceMax: 55,
+      mockDeezerFans: 175000,
+    }),
+    mk({
+      id: 'mock-nyc-elec-8',
+      metro: 'nyc',
+      tz: 'America/New_York',
+      day: addDaysYmd(fri, 14),
+      time: '23:30',
+      venueName: 'Good Room',
+      neighborhood: 'Greenpoint',
+      area: 'Brooklyn',
+      city: 'Brooklyn, NY',
+      headliner: 'Ben UFO',
+      supports: ['Pangaea'],
+      priceMin: 25,
+      priceMax: 35,
+      mockDeezerFans: 88000,
     }),
     // LA Electronic
     mk({
@@ -903,7 +1158,7 @@ function parseArgs(argv) {
       args.out = argv[++i];
     } else if (tok === '--help' || tok === '-h') {
       console.log(
-        'Usage: node tools/tiktok_carousels/select_shows.mjs [--batch nyc_genres|electronic_cities|electronic_spotlights] [--date YYYY-MM-DD] [--mock] [--skip-deezer] [--config path] [--out path]',
+        'Usage: node tools/tiktok_carousels/select_shows.mjs [--batch nyc_edm_angles|nyc_genres|electronic_cities|electronic_spotlights] [--date YYYY-MM-DD] [--mock] [--skip-deezer] [--config path] [--out path]',
       );
       process.exit(0);
     }
@@ -922,6 +1177,10 @@ function metrosForBatch(batch, config) {
   if (batch === 'electronic_spotlights') {
     return [config.electronic_spotlights?.metro_id || 'nyc'];
   }
+  if (batch === 'nyc_edm_angles') {
+    const ids = (config.nyc_edm_angles || []).map((a) => a.metro_id).filter(Boolean);
+    return ids.length ? [...new Set(ids)] : [config.metro_id || 'nyc'];
+  }
   return [config.metro_id || 'nyc'];
 }
 
@@ -936,23 +1195,28 @@ async function main() {
     throw new Error(`Invalid --date value: ${args.date}`);
   }
   const runDate = args.date || localYmd(now, 'America/New_York');
+  const windowDays = args.batch === 'nyc_edm_angles' ? 30 : 14;
 
   let shows;
   if (args.mock) {
     const sample = buildSampleData(now);
     const extraElectronic = buildMockElectronicShows(runDate);
-    shows = combineAndFilterShows([...sample.shows, ...extraElectronic], { now, windowDays: 14 });
+    shows = combineAndFilterShows([...sample.shows, ...extraElectronic], { now, windowDays });
   } else {
     const live = await fetchLiveListings({
       metros: targetMetros,
-      windowDays: 14,
+      windowDays,
       now,
     });
     shows = live.shows;
   }
 
   let selection;
-  if (args.batch === 'electronic_cities') {
+  if (args.batch === 'nyc_edm_angles') {
+    selection = await selectNycEdmAngles(shows, config, runDate, {
+      skipDeezer: args.skipDeezer || args.mock,
+    });
+  } else if (args.batch === 'electronic_cities') {
     selection = selectElectronicCities(shows, config, runDate);
   } else if (args.batch === 'electronic_spotlights') {
     selection = await selectElectronicSpotlights(shows, config, runDate, {
@@ -972,8 +1236,9 @@ async function main() {
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   fs.writeFileSync(outPath, `${JSON.stringify(selection, null, 2)}\n`, 'utf8');
 
+  const windowLabel = args.batch === 'nyc_edm_angles' ? '30-day' : 'weekend';
   console.log(
-    `[select_shows] ${runDate} batch=${args.batch} (${selection.source_mode}): ${selection.total_weekend_shows} weekend shows across [${targetMetros.join(',')}] -> ${selection.genres.length} carousel(s) written to ${outPath}`,
+    `[select_shows] ${runDate} batch=${args.batch} (${selection.source_mode}): ${selection.total_weekend_shows} ${windowLabel} shows across [${targetMetros.join(',')}] -> ${selection.genres.length} carousel(s) written to ${outPath}`,
   );
   for (const g of selection.genres) {
     const fanNote = g.deezer_fans != null ? ` (${g.deezer_fans.toLocaleString('en-US')} Deezer fans)` : '';
