@@ -47,9 +47,9 @@
       "city_short": "NYC",
       "deck_city_label": "New York · 25 mi",
       "city_hashtag": "#nyc",
-      "display_name": "NYC Electronic",
+      "display_name": "NYC EDM",
       "filter_label": "Electronic",
-      "cover_title": "NYC ELECTRONIC SHOWS · THIS WEEKEND",
+      "cover_title": "NYC EDM SHOWS · THIS WEEKEND",
       "accent_color": "#E4574E"
     },
     {
@@ -59,9 +59,9 @@
       "city_short": "LA",
       "deck_city_label": "Los Angeles · 25 mi",
       "city_hashtag": "#losangeles",
-      "display_name": "LA Electronic",
+      "display_name": "LA EDM",
       "filter_label": "Electronic",
-      "cover_title": "LA ELECTRONIC SHOWS · THIS WEEKEND",
+      "cover_title": "LA EDM SHOWS · THIS WEEKEND",
       "accent_color": "#E4574E"
     },
     {
@@ -71,9 +71,9 @@
       "city_short": "Chicago",
       "deck_city_label": "Chicago · 25 mi",
       "city_hashtag": "#chicago",
-      "display_name": "Chicago Electronic",
+      "display_name": "Chicago EDM",
       "filter_label": "Electronic",
-      "cover_title": "CHICAGO ELECTRONIC SHOWS · THIS WEEKEND",
+      "cover_title": "CHICAGO EDM SHOWS · THIS WEEKEND",
       "accent_color": "#E4574E"
     },
     {
@@ -83,9 +83,9 @@
       "city_short": "Austin",
       "deck_city_label": "Austin · 25 mi",
       "city_hashtag": "#austin",
-      "display_name": "Austin Electronic",
+      "display_name": "Austin EDM",
       "filter_label": "Electronic",
-      "cover_title": "AUSTIN ELECTRONIC SHOWS · THIS WEEKEND",
+      "cover_title": "AUSTIN EDM SHOWS · THIS WEEKEND",
       "accent_color": "#E4574E"
     },
     {
@@ -95,9 +95,9 @@
       "city_short": "Montréal",
       "deck_city_label": "Montréal · 25 mi",
       "city_hashtag": "#montreal",
-      "display_name": "Montréal Electronic",
+      "display_name": "Montréal EDM",
       "filter_label": "Electronic",
-      "cover_title": "MONTREAL ELECTRONIC SHOWS · THIS WEEKEND",
+      "cover_title": "MONTREAL EDM SHOWS · THIS WEEKEND",
       "accent_color": "#E4574E"
     }
   ],
@@ -110,5 +110,71 @@
     "filter_label": "Electronic",
     "accent_color": "#E4574E",
     "count": 2
-  }
+  },
+  "nyc_edm_angles": [
+    {
+      "slug": "nyc-edm-brooklyn-month",
+      "mode": "brooklyn",
+      "cards": 4,
+      "metro_id": "nyc",
+      "city_label": "NYC / NJ",
+      "city_short": "Brooklyn",
+      "deck_city_label": "Brooklyn · 25 mi",
+      "city_hashtag": "#brooklyn",
+      "display_name": "Brooklyn EDM",
+      "filter_label": "Electronic",
+      "cover_title": "BROOKLYN EDM SHOWS · THIS MONTH",
+      "caption_title": "Brooklyn EDM Shows This Month",
+      "caption_lead": "Brooklyn EDM shows coming up this month",
+      "accent_color": "#E4574E"
+    },
+    {
+      "slug": "nyc-edm-early-start",
+      "mode": "early",
+      "cards": 4,
+      "metro_id": "nyc",
+      "city_label": "NYC / NJ",
+      "city_short": "NYC",
+      "deck_city_label": "New York · 25 mi",
+      "city_hashtag": "#nyc",
+      "display_name": "NYC Early EDM Sets",
+      "filter_label": "Electronic",
+      "cover_title": "NYC EDM SHOWS THAT START EARLY",
+      "caption_title": "NYC EDM Shows That Start Early",
+      "caption_lead": "NYC EDM shows starting before 10 PM this month",
+      "accent_color": "#E4574E"
+    },
+    {
+      "slug": "nyc-edm-late-night",
+      "mode": "late",
+      "cards": 4,
+      "metro_id": "nyc",
+      "city_label": "NYC / NJ",
+      "city_short": "NYC",
+      "deck_city_label": "New York · 25 mi",
+      "city_hashtag": "#nyc",
+      "display_name": "NYC Late-Night EDM",
+      "filter_label": "Electronic",
+      "cover_title": "NYC LATE-NIGHT EDM · THIS MONTH",
+      "caption_title": "NYC Late-Night EDM Shows This Month",
+      "caption_lead": "Late-night NYC EDM & club sets (10 PM+) this month",
+      "accent_color": "#E4574E"
+    },
+    {
+      "slug": "nyc-edm-top3-month",
+      "mode": "top_picks",
+      "cards": 3,
+      "metro_id": "nyc",
+      "city_label": "NYC / NJ",
+      "city_short": "NYC",
+      "deck_city_label": "New York · 25 mi",
+      "city_hashtag": "#nyc",
+      "display_name": "Top 3 NYC EDM",
+      "filter_label": "Electronic",
+      "cover_title": "TOP 3 NYC EDM SHOWS · THIS MONTH",
+      "caption_title": "Top 3 NYC EDM Shows This Month",
+      "caption_lead": "Top 3 NYC EDM shows to catch this month",
+      "accent_color": "#E4574E"
+    }
+  ]
 }

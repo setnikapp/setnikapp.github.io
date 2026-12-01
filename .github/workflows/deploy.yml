@@ -52,6 +52,8 @@ jobs:
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
           SITE_URL: ${{ vars.SITE_URL || steps.pages.outputs.base_url }}
           GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
+          GOATCOUNTER_CODE: ${{ vars.GOATCOUNTER_CODE }}
+          NEWSLETTER_FORM_ACTION: ${{ vars.NEWSLETTER_FORM_ACTION }}
           SETNIK_METROS: ${{ github.event.inputs.metros || vars.SETNIK_METROS || 'nyc,la,chi,sf,tor,mtl,van,bos,dc,phl' }}
           INCLUDE_LISTINGS_FEED: ${{ vars.INCLUDE_LISTINGS_FEED || 'true' }}
           LISTINGS_FEED_URL_TEMPLATE: ${{ secrets.LISTINGS_FEED_URL_TEMPLATE || vars.LISTINGS_FEED_URL_TEMPLATE }}

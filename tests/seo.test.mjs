@@ -933,6 +933,197 @@ describe('setnik-web static site SEO & compliance', () => {
     }
   });
 
+  it('generates EDM & Free weekend sub-hubs, injects GoatCounter/waitlist, reports previewCoverage, and wires all 5 funnel events', async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'setnik-web-funnel-'));
+    const tmpStatic = fs.mkdtempSync(path.join(os.tmpdir(), 'setnik-web-funnel-static-'));
+    try {
+      fs.cpSync(path.resolve(import.meta.dirname, '..', 'static', 'open'), path.join(tmpStatic, 'open'), { recursive: true });
+
+      // Wed Nov 25, 2026 -> upcoming Fri–Sun weekend is Nov 27–29, 2026
+      const now = new Date('2026-11-25T17:00:00Z');
+      const shows = [
+        {
+          id: 'nyc-edm-wknd-1',
+          startsAt: '2026-11-27T23:00:00-05:00',
+          venue: { name: 'Nowadays', neighborhood: 'Bushwick', area: 'Brooklyn', metro: 'nyc', city: 'Brooklyn, NY', address: '56-06 Cooper Ave', addressVisibility: 'public' },
+          acts: [{ name: 'Four Tet', order: 0, previewUrl: 'https://cdnt-preview.dzcdn.net/sample-1.mp3' }],
+          genres: ['Electronic'],
+          price: { min: 30, max: 40 },
+          status: 'scheduled',
+        },
+        {
+          id: 'nyc-edm-future-1',
+          startsAt: '2026-12-05T22:00:00-05:00',
+          venue: { name: 'Public Records', neighborhood: 'Gowanus', area: 'Brooklyn', metro: 'nyc', city: 'Brooklyn, NY', address: '233 Butler St', addressVisibility: 'public' },
+          acts: [{ name: 'Floating Points', order: 0 }],
+          genres: ['Electronic'],
+          price: { min: 25 },
+          status: 'scheduled',
+        },
+        {
+          id: 'nyc-free-wknd-1',
+          startsAt: '2026-11-28T20:00:00-05:00',
+          venue: { name: 'Union Pool', neighborhood: 'Williamsburg', area: 'Brooklyn', metro: 'nyc', city: 'Brooklyn, NY', address: '484 Union Ave', addressVisibility: 'public' },
+          acts: [{ name: 'Free Indie Opener', order: 0, links: { deezerArtistId: 999111 } }],
+          genres: ['Indie Rock'],
+          price: { isFree: true },
+          status: 'scheduled',
+        },
+        {
+          id: 'nyc-free-future-1',
+          startsAt: '2026-12-06T19:00:00-05:00',
+          venue: { name: 'TV Eye', neighborhood: 'Ridgewood', area: 'Queens', metro: 'nyc', city: 'Ridgewood, NY', address: '1647 Weirfield St', addressVisibility: 'public' },
+          acts: [{ name: 'Future Free Punk', order: 0 }],
+          genres: ['Punk'],
+          price: { isFree: true },
+          status: 'scheduled',
+        },
+        {
+          id: 'la-edm-wknd-1',
+          startsAt: '2026-11-28T22:00:00-08:00',
+          venue: { name: 'Sound Nightclub', neighborhood: 'Hollywood', area: 'Los Angeles', metro: 'la', city: 'Los Angeles, CA', address: '1642 N Las Palmas Ave', addressVisibility: 'public' },
+          acts: [{ name: 'Mall Grab', order: 0, previewUrl: 'https://cdnt-preview.dzcdn.net/sample-2.mp3' }],
+          genres: ['Electronic'],
+          price: { min: 30 },
+          status: 'scheduled',
+        },
+      ];
+
+      const summary = await buildSite({
+        outDir: tmpDir,
+        staticDir: tmpStatic,
+        siteUrl: 'https://setnikapp.github.io',
+        now,
+        goatcounterCode: 'setnik-test',
+        newsletterFormAction: 'https://buttondown.com/api/emails/embed-subscribe/setnik',
+        customData: { shows, flags: { jambaseEnabled: true, deezerEnabled: true }, attribution: [] },
+        log: { info: () => {}, warn: () => {} },
+      });
+
+      // 1. Sub-hub pages generated for NYC (and LA EDM) with zero MusicEvent JSON-LD
+      const edmHubPath = path.join(tmpDir, 'nyc-edm-this-weekend', 'index.html');
+      const freeHubPath = path.join(tmpDir, 'free-shows-nyc-this-weekend', 'index.html');
+      assert.ok(fs.existsSync(edmHubPath), 'Expected /nyc-edm-this-weekend/index.html');
+      assert.ok(fs.existsSync(freeHubPath), 'Expected /free-shows-nyc-this-weekend/index.html');
+
+      const edmHtml = fs.readFileSync(edmHubPath, 'utf8');
+      const freeHtml = fs.readFileSync(freeHubPath, 'utf8');
+      assert.ok(edmHtml.includes('NYC EDM'), 'EDM sub-hub must use EDM in user-facing copy');
+      assert.ok(edmHtml.includes('More Upcoming NYC EDM Shows'), 'Fallback section should render when weekend EDM count < 6');
+      assert.ok(edmHtml.includes('genre=electronic'), 'EDM interactive filter links must preserve canonical genre=electronic');
+      assert.ok(freeHtml.includes('Upcoming Free Shows'), 'Fallback section should render when weekend free count < 6');
+
+      for (const [label, html] of [['edm', edmHtml], ['free', freeHtml]]) {
+        const blocks = extractJsonLdBlocks(html);
+        for (const b of blocks) {
+          assert.notEqual(b['@type'], 'MusicEvent', `${label} sub-hub must NOT emit MusicEvent JSON-LD`);
+          assert.notEqual(b['@type'], 'Event', `${label} sub-hub must NOT emit Event JSON-LD`);
+        }
+        assert.ok(html.includes('id="weekend-picks"'), `${label} sub-hub should include #weekend-picks waitlist card`);
+      }
+
+      // 2. Cross-links from Weekend Hub and Area Hub
+      const nycWeekendHtml = fs.readFileSync(path.join(tmpDir, 'nyc-shows-this-weekend', 'index.html'), 'utf8');
+      const nycAreaHtml = fs.readFileSync(path.join(tmpDir, 'nyc-live-music', 'index.html'), 'utf8');
+      for (const hubHtml of [nycWeekendHtml, nycAreaHtml]) {
+        assert.ok(hubHtml.includes('/nyc-edm-this-weekend/'), 'Must cross-link /nyc-edm-this-weekend/');
+        assert.ok(hubHtml.includes('/free-shows-nyc-this-weekend/'), 'Must cross-link /free-shows-nyc-this-weekend/');
+        assert.ok(hubHtml.includes('NYC EDM This Weekend'));
+        assert.ok(hubHtml.includes('Free NYC Shows'));
+      }
+
+      // 3. Sitemap entries with priority 0.9
+      const sitemapXml = fs.readFileSync(path.join(tmpDir, 'sitemap.xml'), 'utf8');
+      const sitemapTxt = fs.readFileSync(path.join(tmpDir, 'sitemap.txt'), 'utf8');
+      assert.ok(sitemapTxt.includes('https://setnikapp.github.io/nyc-edm-this-weekend/'));
+      assert.ok(sitemapTxt.includes('https://setnikapp.github.io/free-shows-nyc-this-weekend/'));
+      assert.match(
+        sitemapXml,
+        /<loc>https:\/\/setnikapp\.github\.io\/nyc-edm-this-weekend\/<\/loc>[\s\S]*?<priority>0\.9<\/priority>/,
+      );
+      assert.match(
+        sitemapXml,
+        /<loc>https:\/\/setnikapp\.github\.io\/free-shows-nyc-this-weekend\/<\/loc>[\s\S]*?<priority>0\.9<\/priority>/,
+      );
+
+      // 4. GoatCounter + Buttondown form injection + iOS sticky bar + data-platform-cta
+      const homeHtml = fs.readFileSync(path.join(tmpDir, 'index.html'), 'utf8');
+      assert.ok(
+        homeHtml.includes('<script data-goatcounter="https://setnik-test.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>'),
+        'Expected GoatCounter script in <head> when goatcounterCode is provided',
+      );
+      assert.ok(
+        homeHtml.includes('action="https://buttondown.com/api/emails/embed-subscribe/setnik"'),
+        'Expected Buttondown form action in #weekend-picks when newsletterFormAction is provided',
+      );
+      assert.ok(homeHtml.includes('data-ios-bar'), 'Expected hidden iOS sticky bar');
+      assert.ok(homeHtml.includes('data-platform-cta="badge"'), 'Expected data-platform-cta="badge"');
+      assert.ok(homeHtml.includes('data-platform-cta="primary"'), 'Expected data-platform-cta="primary"');
+      assert.ok(homeHtml.includes('data-android-bar-title'), 'Expected data-android-bar-title');
+
+      // 5. previewCoverage reporting in build summary
+      // 5 total shows (3 with preview/deezerId = 60%), 4 NYC shows (2 with preview = 50%),
+      // 2 NYC EDM shows (1 with preview = 50%), 2 NYC Indie/DIY shows (1 with deezerArtistId = 50%)
+      assert.deepEqual(summary.previewCoverage, {
+        overall: { total: 5, withPreview: 3, pct: 60 },
+        nyc: { total: 4, withPreview: 2, pct: 50 },
+        nycEdm: { total: 2, withPreview: 1, pct: 50 },
+        nycIndieDiy: { total: 2, withPreview: 1, pct: 50 },
+      });
+
+      // 6. All 5 funnel event names wired across player.js and /open/index.html, and player.js parses cleanly
+      const playerJs = fs.readFileSync(path.join(tmpDir, 'assets', 'player.js'), 'utf8');
+      assert.doesNotThrow(() => new Function(playerJs), 'player.js must remain syntactically valid JS');
+      const openHtml = fs.readFileSync(path.join(tmpDir, 'open', 'index.html'), 'utf8');
+      for (const evt of ['preview_play', 'save', 'app_cta_click', 'email_signup']) {
+        assert.ok(playerJs.includes(evt), `Expected funnel event '${evt}' in assets/player.js`);
+      }
+      assert.ok(openHtml.includes('open_fallback'), "Expected funnel event 'open_fallback' in open/index.html");
+
+      // 7. iOS visitor behavior on /open/index.html (button swaps + open_fallback event)
+      const scriptMatch = /<script>([\s\S]*?)<\/script>/i.exec(openHtml);
+      assert.ok(scriptMatch);
+      const openBtn = { href: 'setnik://open', textContent: 'Open in Setnik' };
+      const playBtn = { href: '', textContent: 'Get Setnik on Google Play' };
+      const webLink = { href: '/' };
+      const statusEl = { textContent: '' };
+      const gcEvents = [];
+      const win = {
+        location: { search: '?show=abc&m=nyc', href: 'https://setnikapp.github.io/open/?show=abc&m=nyc', replace: () => {} },
+        goatcounter: { count: (payload) => gcEvents.push(payload) },
+      };
+      vm.runInNewContext(scriptMatch[1], {
+        window: win,
+        navigator: { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1', platform: 'iPhone', maxTouchPoints: 5 },
+        document: {
+          getElementById: (id) => ({
+            'open-app-btn': openBtn,
+            'play-store-btn': playBtn,
+            'browse-web-link': webLink,
+            'open-status': statusEl,
+          }[id] || null),
+          dispatchEvent: () => {},
+        },
+        URLSearchParams,
+        encodeURIComponent,
+        String,
+        Number,
+        Object,
+      });
+      assert.equal(openBtn.href, '/nyc-shows-this-weekend/');
+      assert.equal(openBtn.textContent, 'Browse Shows on Web (30s Previews)');
+      assert.equal(playBtn.href, '/#weekend-picks');
+      assert.equal(playBtn.textContent, 'iPhone App Waitlist + Thursday Picks');
+      assert.equal(gcEvents.length, 1);
+      assert.equal(gcEvents[0].path, '/event/open_fallback');
+      assert.equal(gcEvents[0].title, 'ios:nyc');
+      assert.equal(gcEvents[0].event, true);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+      fs.rmSync(tmpStatic, { recursive: true, force: true });
+    }
+  });
+
   it('contains no personal account handle or legacy app names in any repository file', () => {
     // Constructed dynamically so this guard file never contains a forbidden literal.
     const SEP = '[\\s_-]*';
