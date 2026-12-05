@@ -131,6 +131,39 @@
       "hook": "Stop going to the same 2 venues. Your LA music taste needs a upgrade.",
       "source_signal": "Creator Search Insight: ConcertHall",
       "audio_mode": "voiceover"
+    },
+    {
+      "date": "2026-12-05",
+      "metro": "nyc",
+      "slug": "nyc-couple-concert-date-ideas-dec-5",
+      "format": "carousel",
+      "template": "search_listicle",
+      "topic": "NYC Saturday live music date night picks",
+      "hook": "Tired of boring dinner dates? 3 NYC shows made for date night this Saturday.",
+      "source_signal": "Creator Search Insights seed 'couple at concert' (+88.3% search growth)",
+      "audio_mode": "music_only"
+    },
+    {
+      "date": "2026-12-05",
+      "metro": "nyc",
+      "slug": "nyc-where-to-rave-brooklyn-dec-5",
+      "format": "carousel",
+      "template": "search_listicle",
+      "topic": "Where to go raving in Brooklyn this Saturday",
+      "hook": "Where to actually go raving in Brooklyn this Saturday (skip the tourist traps).",
+      "source_signal": "Creator Search Insights seeds 'raves' and 'raving' (229K search volume each)",
+      "audio_mode": "music_only"
+    },
+    {
+      "date": "2026-12-05",
+      "metro": "nyc",
+      "slug": "nyc-post-concert-blues-stadium-fix",
+      "format": "video",
+      "template": "problem_solution",
+      "topic": "Curing post-concert regret with local NYC indie shows",
+      "hook": "Post-concert depression hits worse when you blew $200 on nosebleeds in Queens.",
+      "source_signal": "Creator Search Insights seed 'post concert' (115K search volume)",
+      "audio_mode": "voiceover"
     }
   ]
 }
