@@ -164,6 +164,39 @@
       "hook": "Post-concert depression hits worse when you blew $200 on nosebleeds in Queens.",
       "source_signal": "Creator Search Insights seed 'post concert' (115K search volume)",
       "audio_mode": "voiceover"
+    },
+    {
+      "date": "2026-12-06",
+      "metro": "la",
+      "slug": "la-sunday-night-vibe-check",
+      "format": "carousel",
+      "template": "search_listicle",
+      "topic": "Sunday Night LA Music Alternatives",
+      "hook": "POV: You thought Sunday night in LA was dead. 💀 Think again.",
+      "source_signal": "High search volume for concerts in la tonight",
+      "audio_mode": "music_only"
+    },
+    {
+      "date": "2026-12-06",
+      "metro": "la",
+      "slug": "la-what-to-actually-bring-to-a-show",
+      "format": "carousel",
+      "template": "problem_solution",
+      "topic": "The 'Concert Ready' Essentials",
+      "hook": "Stop overpacking for shows. Here is exactly what you need (and what to leave).",
+      "source_signal": "What to bring to a big concert",
+      "audio_mode": "music_only"
+    },
+    {
+      "date": "2026-12-06",
+      "metro": "la",
+      "slug": "la-underground-discovery-hack",
+      "format": "video",
+      "template": "short_explainer",
+      "topic": "The LA Underground Music Discovery Hack",
+      "hook": "Tired of Ticketmaster bloat? This is the hack for finding LA underground shows.",
+      "source_signal": "Underground concerts los angeles search trends",
+      "audio_mode": "voiceover"
     }
   ]
 }
