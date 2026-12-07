@@ -197,6 +197,39 @@
       "hook": "Tired of Ticketmaster bloat? This is the hack for finding LA underground shows.",
       "source_signal": "Underground concerts los angeles search trends",
       "audio_mode": "voiceover"
+    },
+    {
+      "date": "2026-12-07",
+      "metro": "nyc",
+      "slug": "nyc-monday-night-music-hacks",
+      "format": "carousel",
+      "template": "search_listicle",
+      "topic": "NYC Monday Night Live Music",
+      "hook": "Who said NYC is dead on a Monday? 💀 Here's where to be tonight.",
+      "source_signal": "google_autocomplete_signals",
+      "audio_mode": "music_only"
+    },
+    {
+      "date": "2026-12-07",
+      "metro": "nyc",
+      "slug": "nyc-decoding-the-rave-scene",
+      "format": "carousel",
+      "template": "problem_solution",
+      "topic": "What is actually a rave in 2026?",
+      "hook": "Confused by the 'rave' search trend? Let's clear the air. 🔊",
+      "source_signal": "seed-95c149c8f9",
+      "audio_mode": "music_only"
+    },
+    {
+      "date": "2026-12-07",
+      "metro": "nyc",
+      "slug": "nyc-yo-la-tengo-hanukkah-night",
+      "format": "video",
+      "template": "scene_hot_take",
+      "topic": "Yo La Tengo at Bowery Ballroom",
+      "hook": "If you aren't at the Bowery Ballroom tonight, you're missing out.",
+      "source_signal": "setnik_inventory_summary",
+      "audio_mode": "voiceover"
     }
   ]
 }
