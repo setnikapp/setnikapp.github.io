@@ -230,6 +230,39 @@
       "hook": "If you aren't at the Bowery Ballroom tonight, you're missing out.",
       "source_signal": "setnik_inventory_summary",
       "audio_mode": "voiceover"
+    },
+    {
+      "date": "2026-12-08",
+      "metro": "la",
+      "slug": "la-tuesday-night-music-guide",
+      "format": "carousel",
+      "template": "search_listicle",
+      "topic": "LA Tuesday night live music picks",
+      "hook": "Tuesday in LA? 💀 Don't rot on the couch. These 3 shows are actually worth it.",
+      "source_signal": "Google autocomplete 'concerts in la tonight'",
+      "audio_mode": "music_only"
+    },
+    {
+      "date": "2026-12-08",
+      "metro": "la",
+      "slug": "la-music-discovery-hack",
+      "format": "carousel",
+      "template": "problem_solution",
+      "topic": "The LA concert discovery hack",
+      "hook": "POV: You actually found a cool LA show without checking 10 different websites.",
+      "source_signal": "Google autocomplete 'underground shows los angeles'",
+      "audio_mode": "music_only"
+    },
+    {
+      "date": "2026-12-08",
+      "metro": "la",
+      "slug": "la-rave-culture-real-talk",
+      "format": "video",
+      "template": "scene_hot_take",
+      "topic": "What is actually a rave in LA in 2026?",
+      "hook": "Confused by the 'rave' search trend in LA? Let's clear the air. 🔊",
+      "source_signal": "Creator Search Insights 'rave muzzing' and 'going to a rave'",
+      "audio_mode": "voiceover"
     }
   ]
 }
