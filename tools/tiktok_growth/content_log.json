@@ -263,6 +263,39 @@
       "hook": "Confused by the 'rave' search trend in LA? Let's clear the air. 🔊",
       "source_signal": "Creator Search Insights 'rave muzzing' and 'going to a rave'",
       "audio_mode": "voiceover"
+    },
+    {
+      "date": "2026-12-12",
+      "metro": "nyc",
+      "slug": "nyc-edmlifestyle-saturday-deck",
+      "format": "carousel",
+      "template": "search_listicle",
+      "topic": "Brooklyn Electronic Shows Worth Leaving the Couch For",
+      "hook": "Where the real NYC rave scene is actually heading tonight 🪩",
+      "source_signal": "Creator Search Insights seed 'EdmLifestyle' (182K vol) and 'Edm club' (+1,000% growth)",
+      "audio_mode": "music_only"
+    },
+    {
+      "date": "2026-12-12",
+      "metro": "nyc",
+      "slug": "nyc-escape-the-concert-bed-nyc",
+      "format": "carousel",
+      "template": "problem_solution",
+      "topic": "Beating Saturday Decision Paralysis in NYC",
+      "hook": "Rotting in your concert bed? 3 NYC shows worth getting up for tonight.",
+      "source_signal": "Creator Search Insights seed 'concert bed' (+1,000% search growth)",
+      "audio_mode": "music_only"
+    },
+    {
+      "date": "2026-12-12",
+      "metro": "nyc",
+      "slug": "nyc-shuffling-edm-spots-tonight",
+      "format": "video",
+      "template": "scene_hot_take",
+      "topic": "Where Real Dancers Go in NYC Tonight",
+      "hook": "If you came to NYC to shuffle, skip Manhattan clubs and do this tonight.",
+      "source_signal": "Creator Search Insights seed 'shuffling edm' (226K volume) and 'ravelife' (+1,000% search growth)",
+      "audio_mode": "voiceover"
     }
   ]
 }
