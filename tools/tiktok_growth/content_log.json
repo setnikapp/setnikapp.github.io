@@ -296,6 +296,39 @@
       "hook": "If you came to NYC to shuffle, skip Manhattan clubs and do this tonight.",
       "source_signal": "Creator Search Insights seed 'shuffling edm' (226K volume) and 'ravelife' (+1,000% search growth)",
       "audio_mode": "voiceover"
+    },
+    {
+      "date": "2026-12-13",
+      "metro": "la",
+      "slug": "la-concert-trends-tonight",
+      "format": "carousel",
+      "template": "search_listicle",
+      "topic": "Trending sound shifts across LA underground venues tonight",
+      "hook": "3 concert trends taking over LA right now (and where to hear them tonight)",
+      "source_signal": "Creator Search Insights seed 'concert trends idea'",
+      "audio_mode": "music_only"
+    },
+    {
+      "date": "2026-12-13",
+      "metro": "la",
+      "slug": "la-heavy-energy-alternatives",
+      "format": "carousel",
+      "template": "scene_hot_take",
+      "topic": "Where to find relentless pit energy in LA tonight",
+      "hook": "Looking for real pit energy in LA tonight? Skip the generic clubs.",
+      "source_signal": "Creator Search Insights seed 'shaq at a rave' combined with heavy show demand",
+      "audio_mode": "music_only"
+    },
+    {
+      "date": "2026-12-13",
+      "metro": "la",
+      "slug": "la-preview-before-you-pull-up-la",
+      "format": "video",
+      "template": "problem_solution",
+      "topic": "Blindly buying concert tickets vs previewing sound clips on Setnik",
+      "hook": "Stop guessing what local LA shows sound like before buying tickets.",
+      "source_signal": "Google autocomplete signal 'underground concerts los angeles'",
+      "audio_mode": "voiceover"
     }
   ]
 }
