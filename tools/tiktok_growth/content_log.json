@@ -329,6 +329,39 @@
       "hook": "Stop guessing what local LA shows sound like before buying tickets.",
       "source_signal": "Google autocomplete signal 'underground concerts los angeles'",
       "audio_mode": "voiceover"
+    },
+    {
+      "date": "2026-12-14",
+      "metro": "nyc",
+      "slug": "nyc-monday-music-night-out",
+      "format": "carousel",
+      "template": "search_listicle",
+      "topic": "NYC Monday night music itinerary",
+      "hook": "Who said Monday nights in NYC are dead? 💀 Check these out.",
+      "source_signal": "Google autocomplete: live music nyc tonight",
+      "audio_mode": "music_only"
+    },
+    {
+      "date": "2026-12-14",
+      "metro": "nyc",
+      "slug": "nyc-brooklyn-electronic-underground-picks",
+      "format": "carousel",
+      "template": "scene_hot_take",
+      "topic": "Brooklyn electronic music scene",
+      "hook": "Stop scrolling. These Brooklyn spots have the best electronic sets tonight.",
+      "source_signal": "Creator Search Insight: Shia rave",
+      "audio_mode": "music_only"
+    },
+    {
+      "date": "2026-12-14",
+      "metro": "nyc",
+      "slug": "nyc-how-to-find-nyc-underground-shows",
+      "format": "video",
+      "template": "problem_solution",
+      "topic": "NYC underground music discovery",
+      "hook": "POV: You actually found a cool NYC show without checking 10 websites.",
+      "source_signal": "Creator Search Insight: sm6 concert",
+      "audio_mode": "voiceover"
     }
   ]
 }
