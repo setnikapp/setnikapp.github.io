@@ -362,6 +362,39 @@
       "hook": "POV: You actually found a cool NYC show without checking 10 websites.",
       "source_signal": "Creator Search Insight: sm6 concert",
       "audio_mode": "voiceover"
+    },
+    {
+      "date": "2026-12-15",
+      "metro": "la",
+      "slug": "la-electronic-beats-tuesday-dec-15",
+      "format": "carousel",
+      "template": "search_listicle",
+      "topic": "LA Electronic Shows Worth Hitting Tonight",
+      "hook": "Why wait for festival season when LA has these electronic sets tonight?",
+      "source_signal": "Best edc search volume & electronic underground interest",
+      "audio_mode": "music_only"
+    },
+    {
+      "date": "2026-12-15",
+      "metro": "la",
+      "slug": "la-post-punk-indie-picks-dec-15",
+      "format": "carousel",
+      "template": "search_listicle",
+      "topic": "Sweaty Underground Punk & Indie in LA Tonight",
+      "hook": "Need live drums and sweaty rooms tonight? 2 LA punk shows to know.",
+      "source_signal": "underground shows los angeles google search trend",
+      "audio_mode": "music_only"
+    },
+    {
+      "date": "2026-12-15",
+      "metro": "la",
+      "slug": "la-stop-gambling-on-tuesday-la-gigs",
+      "format": "video",
+      "template": "problem_solution",
+      "topic": "Previewing Under-the-Radar LA Shows Instantly",
+      "hook": "Stop gambling on random LA shows when you can hear them in 30 sec.",
+      "source_signal": "underground concerts los angeles search volume",
+      "audio_mode": "voiceover"
     }
   ]
 }
