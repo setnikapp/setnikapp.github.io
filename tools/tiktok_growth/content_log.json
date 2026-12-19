@@ -395,6 +395,39 @@
       "hook": "Stop gambling on random LA shows when you can hear them in 30 sec.",
       "source_signal": "underground concerts los angeles search volume",
       "audio_mode": "voiceover"
+    },
+    {
+      "date": "2026-12-19",
+      "metro": "nyc",
+      "slug": "nyc-saturday-night-vibe-check",
+      "format": "carousel",
+      "template": "search_listicle",
+      "topic": "NYC Saturday Night Live Music Gems",
+      "hook": "NYC this Saturday: stop going to the same 3 spots. 🔊",
+      "source_signal": "google_autocomplete_signals",
+      "audio_mode": "music_only"
+    },
+    {
+      "date": "2026-12-19",
+      "metro": "nyc",
+      "slug": "nyc-brooklyn-electronic-underground",
+      "format": "carousel",
+      "template": "scene_hot_take",
+      "topic": "Brooklyn Electronic Scene Dec 19",
+      "hook": "Skip the mainstage. These Brooklyn electronic sets are the real move tonight.",
+      "source_signal": "google_autocomplete_signals",
+      "audio_mode": "music_only"
+    },
+    {
+      "date": "2026-12-19",
+      "metro": "nyc",
+      "slug": "nyc-how-to-find-nyc-shows-fast",
+      "format": "video",
+      "template": "short_explainer",
+      "topic": "The NYC Live Music Discovery Hack",
+      "hook": "POV: You actually found a cool NYC show tonight without checking 10 websites.",
+      "source_signal": "google_autocomplete_signals",
+      "audio_mode": "voiceover"
     }
   ]
 }
