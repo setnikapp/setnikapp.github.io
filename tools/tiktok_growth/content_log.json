@@ -428,6 +428,39 @@
       "hook": "POV: You actually found a cool NYC show tonight without checking 10 websites.",
       "source_signal": "google_autocomplete_signals",
       "audio_mode": "voiceover"
+    },
+    {
+      "date": "2026-12-20",
+      "metro": "la",
+      "slug": "la-underground-hiphop-echo-echoplex",
+      "format": "carousel",
+      "template": "search_listicle",
+      "topic": "Heavy underground hip-hop & electronic sets in LA tonight",
+      "hook": "Underground rap & beat sets in LA tonight that hit different 🔊",
+      "source_signal": "Google Autocomplete: underground rap shows los angeles",
+      "audio_mode": "music_only"
+    },
+    {
+      "date": "2026-12-20",
+      "metro": "la",
+      "slug": "la-intimate-indie-gems-la-sunday",
+      "format": "carousel",
+      "template": "scene_hot_take",
+      "topic": "High-intimacy LA indie and rock rooms tonight",
+      "hook": "Skip the arena nosebleeds tonight. These intimate LA rooms hit way harder.",
+      "source_signal": "Google Autocomplete: concerts in la tonight",
+      "audio_mode": "music_only"
+    },
+    {
+      "date": "2026-12-20",
+      "metro": "la",
+      "slug": "la-stop-guessing-la-sound-sunday",
+      "format": "video",
+      "template": "problem_solution",
+      "topic": "Streamlining Sunday night show discovery with audio previews",
+      "hook": "How are you deciding what LA show to pull up to tonight? Let's fix that.",
+      "source_signal": "Google Autocomplete: live music la tonight",
+      "audio_mode": "voiceover"
     }
   ]
 }
