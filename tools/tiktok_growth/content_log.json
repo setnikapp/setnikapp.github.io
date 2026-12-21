@@ -461,6 +461,39 @@
       "hook": "How are you deciding what LA show to pull up to tonight? Let's fix that.",
       "source_signal": "Google Autocomplete: live music la tonight",
       "audio_mode": "voiceover"
+    },
+    {
+      "date": "2026-12-21",
+      "metro": "nyc",
+      "slug": "nyc-monday-night-music-guide",
+      "format": "carousel",
+      "template": "search_listicle",
+      "topic": "NYC Monday night music itinerary",
+      "hook": "Who said NYC is dead on a Monday? 💀 Here's where to be tonight.",
+      "source_signal": "google_autocomplete_signals",
+      "audio_mode": "music_only"
+    },
+    {
+      "date": "2026-12-21",
+      "metro": "nyc",
+      "slug": "nyc-brooklyn-underground-finds",
+      "format": "carousel",
+      "template": "search_listicle",
+      "topic": "Brooklyn underground shows",
+      "hook": "Found the best Brooklyn shows for tonight so you don't have to.",
+      "source_signal": "google_autocomplete_signals",
+      "audio_mode": "music_only"
+    },
+    {
+      "date": "2026-12-21",
+      "metro": "nyc",
+      "slug": "nyc-stop-the-doom-scroll",
+      "format": "video",
+      "template": "problem_solution",
+      "topic": "Streamlining live music discovery",
+      "hook": "POV: You actually found a cool NYC show tonight without checking 10 websites.",
+      "source_signal": "google_autocomplete_signals",
+      "audio_mode": "voiceover"
     }
   ]
 }
