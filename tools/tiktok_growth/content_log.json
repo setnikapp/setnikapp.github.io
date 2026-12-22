@@ -494,6 +494,39 @@
       "hook": "POV: You actually found a cool NYC show tonight without checking 10 websites.",
       "source_signal": "google_autocomplete_signals",
       "audio_mode": "voiceover"
+    },
+    {
+      "date": "2026-12-22",
+      "metro": "la",
+      "slug": "la-tuesday-night-vibes",
+      "format": "carousel",
+      "template": "search_listicle",
+      "topic": "December 22nd LA Tuesday Night Hidden Gems",
+      "hook": "Tuesday in LA? 💀 Stop rotting and check these 3 live spots tonight.",
+      "source_signal": "concerts in la tonight",
+      "audio_mode": "music_only"
+    },
+    {
+      "date": "2026-12-22",
+      "metro": "la",
+      "slug": "la-holiday-live-music-guide",
+      "format": "carousel",
+      "template": "search_listicle",
+      "topic": "LA Live Music Options for Dec 22",
+      "hook": "Ditch the arena nosebleeds. Here is where the real music is in LA tonight.",
+      "source_signal": "concerts in la december 2026",
+      "audio_mode": "music_only"
+    },
+    {
+      "date": "2026-12-22",
+      "metro": "la",
+      "slug": "la-setnik-discovery-demo",
+      "format": "video",
+      "template": "problem_solution",
+      "topic": "Stop Gambling on LA Shows",
+      "hook": "POV: You actually found a cool LA show tonight without checking 10 websites.",
+      "source_signal": "concerts in la tonight",
+      "audio_mode": "voiceover"
     }
   ]
 }
